@@ -9,4 +9,4 @@ export const firebaseConfig={
 };
 
 // כתובת סקריפט היומן (Google Apps Script). ריק = החיבור ליומן כבוי
-export const CAL_URL="";
+export const CAL_URL="https://script.google.com/macros/s/AKfycbxAcDoHZKHOKVe6EWk7U8lKfcuT8TA5oA24oFj2aDrpBf_UhpNljh3pzp6Oqaj2KUzwEw/exec";
