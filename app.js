@@ -1,4 +1,4 @@
-import * as FB from "./fb.js?v=1798108107";
+import * as FB from "./fb.js?v=1798113956";
 {
 const CERTS=["הסעה","תיאומים","מס' 2","דרג א'","דרג ב'","הקפה","גישה","דרג ג'","ACC"];
 const MN=["ינואר","פברואר","מרץ","אפריל","מאי","יוני","יולי","אוגוסט","ספטמבר","אוקטובר","נובמבר","דצמבר"];
@@ -177,7 +177,7 @@ function admHome(){const un=S.feed.filter(f=>!f.read).length;const tabs=[["board
   const a={name:(U.user&&U.user.displayName)||"מנהלת"};let body="";const k=months[U.mi];
   if(U.atab==="board"){applyFixed(k);const reqN=S.reqs.filter(r=>mkey(r.date)===k).length;
     body=monthNav()+`<div class="card" style="margin-bottom:12px;display:grid;gap:10px"><div class="row"><div class="grow">${S.published[k]?`✅ השיבוץ פורסם. שינויים מעכשיו ישלחו התראה אישית.`:`הגשה פתוחה עד ${nice(deadline(k))} · ${reqN} בקשות`}</div>
-    <button class="ghost" data-a="copyprev">העתקת הגדרות מהחודש הקודם</button>${S.published[k]?"":`<button class="ghost" data-a="subremind">תזכורת למי שלא הגיש (${S.people.filter(q=>!S.reqs.some(r=>r.pid===q.id&&!r.fixed&&mkey(r.date)===k)).length})</button>`}${S.published[k]?`<a class="ghost" style="display:inline-grid;place-items:center;min-height:44px;padding:0 16px;border-radius:12px;background:var(--sky2);color:var(--ink);text-decoration:none;font-weight:700" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(`עודכן איוש מילואים לחודש ${mlabel(k)}. היכנסו לאפליקציה "מילואים בחצור" כדי לראות את השיבוץ שלכם.`)}">שליחה בוואטסאפ</a>`:`<button class="warn" data-a="publish">פרסום השיבוץ לחודש</button>`}</div>
+    <button class="ghost" data-a="copyprev">העתקת הגדרות מהחודש הקודם</button><button class="ghost" data-a="xlsx">📊 ייצוא לאקסל</button>${S.published[k]?"":`<button class="ghost" data-a="subremind">תזכורת למי שלא הגיש (${S.people.filter(q=>!S.reqs.some(r=>r.pid===q.id&&!r.fixed&&mkey(r.date)===k)).length})</button>`}${S.published[k]?`<a class="ghost" style="display:inline-grid;place-items:center;min-height:44px;padding:0 16px;border-radius:12px;background:var(--sky2);color:var(--ink);text-decoration:none;font-weight:700" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(`עודכן איוש מילואים לחודש ${mlabel(k)}. היכנסו לאפליקציה "מילואים בחצור" כדי לראות את השיבוץ שלכם.`)}">שליחה בוואטסאפ</a>`:`<button class="warn" data-a="publish">פרסום השיבוץ לחודש</button>`}</div>
     <div style="display:grid;gap:8px;border-top:1px solid var(--line);padding-top:10px"><b>עדכון מהיר בטקסט</b><textarea id="aiT" rows="3" placeholder="לדוגמא: 7.1-15.1 יש הדממת חנוכה, בכל יום תקן 2, בכל לילה 1"></textarea><div class="row"><button data-a="ai">עדכון הלוח</button>${U.aiMsg?`<span class="muted" style="flex:1">${esc(U.aiMsg)}</span>`:""}</div>
     <details><summary class="muted" style="cursor:pointer">איך לכתוב (דוגמאות)</summary><div class="muted" style="display:grid;gap:4px;margin-top:6px">
     <div>כל שורה מתחילה בתאריך או בטווח תאריכים: 7.1 או 7.1-15.1</div>
@@ -327,7 +327,7 @@ async function sync(){if(!U.ready||!U.user)return;const D=docsOf();const ops=[];
   if(ops.length){try{await Promise.all(ops)}catch(e){console.error(e);toast("שמירה נכשלה. בדקו את החיבור ונסו שוב.")}}
 }
 const mark=(path,data)=>{LAST[path]=J(data)};
-let rT=null;const softRender=()=>{clearTimeout(rT);rT=setTimeout(()=>{const ae=document.activeElement;if(ae&&/INPUT|TEXTAREA|SELECT/.test(ae.tagName)&&$("#app").contains(ae)){softRender();return}if($("#sheet").classList.contains("on"))reopenQuiet();else render()},120)};
+let rT=null;const softRender=()=>{clearTimeout(rT);rT=setTimeout(()=>{const ae=document.activeElement;if(ae&&/INPUT|TEXTAREA|SELECT/.test(ae.tagName)&&$("#app").contains(ae)){softRender();return}render()},120)};
 function reopenQuiet(){const s=$("#sheet");const sc=s.scrollTop;if(s.dataset.kind==="day")s.innerHTML=U.mode==="admin"?admDay(s.dataset.v):resDay(s.dataset.v,s.dataset.sh||"");if(s.dataset.kind==="card")s.innerHTML=card(s.dataset.v);s.scrollTop=sc;render()}
 function listen(ref,fn){unsubs.push(FB.onSnapshot(ref,fn,e=>{console.error(e);if(e.code==="permission-denied")toast("אין הרשאה לחלק מהנתונים")}))}
 function colSync(name,setter){return snap=>{const arr=[];snap.forEach(d=>{const v=d.data();arr.push(v);mark(name+"/"+d.id,v)});setter(arr);softRender()}}
@@ -361,6 +361,43 @@ function claimView(){const out=`<button class="ghost" data-a="logout">התנתק
   if(U.claim)return `<div class="card login"><h2>ממתין לאישור</h2><p>ביקשת להתחבר בתור <b>${esc(U.claim.name)}</b>. ליה תאשר בקרוב, ואז האפליקציה תיפתח.</p><p class="muted">מחובר/ת עם ${esc(U.user.email)}</p><div class="row"><button data-a="reloadme">בדיקה שוב</button>${out}</div></div>`;
   return `<div class="card login"><h2>מי את/ה?</h2><p class="muted">בחר/י את השם שלך. אחרי שליה תאשר, החשבון ${esc(U.user.email)} יחובר אליו.</p><select id="clp"><option value="">בחירת שם</option>${(U.roster||[]).map(r=>`<option value="${r.id}">${esc(r.name)}</option>`).join("")}</select><button data-a="claim">שליחה לאישור</button>${out}</div>`}
 function loadingView(){return `<div class="card login"><p class="muted">טוען…</p></div>`}
+/* ---------- Excel export ---------- */
+function loadExcelJS(){return window.ExcelJS?Promise.resolve(window.ExcelJS):new Promise((ok,no)=>{const s=document.createElement("script");s.src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js";s.onload=()=>ok(window.ExcelJS);s.onerror=()=>no(new Error("load"));document.head.appendChild(s)})}
+function shortNames(){const m={};const first=p=>p.name.split(" ")[0];const cnt={};S.people.forEach(p=>cnt[first(p)]=(cnt[first(p)]||0)+1);S.people.forEach(p=>{const pt=p.name.split(" ");m[p.id]=cnt[pt[0]]>1?pt[0]+" "+pt[pt.length-1][0]:pt[0]});return m}
+function isoWeek(d){const t=new Date(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate()));const day=t.getUTCDay()||7;t.setUTCDate(t.getUTCDate()+4-day);const y0=new Date(Date.UTC(t.getUTCFullYear(),0,1));return Math.ceil(((t-y0)/864e5+1)/7)}
+async function exportXlsx(k){let EJ;try{EJ=await loadExcelJS()}catch(e){return toast("לא הצלחתי לטעון את רכיב האקסל. בדקו את החיבור לאינטרנט.")}
+  const NM=shortNames();const[y,m]=k.split("-").map(Number);const first=new Date(y,m-1,1),last=new Date(y,m,0);
+  const start=new Date(first);start.setDate(1-first.getDay());
+  const wb=new EJ.Workbook();const ws=wb.addWorksheet(`${MN[m-1]} ${String(y).slice(2)}`,{views:[{rightToLeft:true}]});
+  ws.columns=[{width:9},{width:6},{width:16},...Array(7).fill({width:17})];
+  const C={hdr:"FF1F4E79",wk:"FF5B9BD5",lbl:"FF2E75B6",t8:"FFDDEBF7",ok:"FFC6EFCE",pend:"FFF8CBAD",blk:"FFD9D9D9",white:"FFFFFFFF"};
+  const thin={style:"thin",color:{argb:"FF8EA9C1"}};const B={top:thin,bottom:thin,left:thin,right:thin};
+  const fill=(c,a)=>{c.fill={type:"pattern",pattern:"solid",fgColor:{argb:a}}};
+  const st=(c,o={})=>{c.alignment={horizontal:"center",vertical:"middle",wrapText:true,readingOrder:"rtl"};c.border=B;c.font={name:"Arial",size:10,...(o.font||{})};if(o.fill)fill(c,o.fill)};
+  ws.mergeCells(1,1,1,10);const L=ws.getCell(1,1);L.value=`שיבוץ מילואים – ${mlabel(k)} · ירוק = מאושר · אפרסק = ממתין לאישור / לא אושר${S.published[k]?"":" · החודש עוד לא פורסם"}`;st(L,{font:{bold:true,size:11}});ws.getRow(1).height=22;
+  const DAYS=["ראשון","שני","שלישי","רביעי","חמישי","שישי","שבת"];
+  const hr=ws.getRow(2);ws.mergeCells(2,1,2,3);hr.getCell(1).value="שבוע";DAYS.forEach((d,i)=>hr.getCell(4+i).value=d);for(let c=1;c<=10;c++)st(hr.getCell(c),{fill:C.hdr,font:{bold:true,color:{argb:C.white}}});
+  const t8names=S.people.filter(p=>p.status==="צו 8").map(p=>NM[p.id]).join(", ");
+  let r=3;const d=new Date(start);
+  while(d<=last){const wkRow=ws.getRow(r);ws.mergeCells(r,1,r,3);wkRow.getCell(1).value=`ש.${isoWeek(new Date(d.getFullYear(),d.getMonth(),d.getDate()+1))}`;
+    const dates=[];for(let i=0;i<7;i++){const x=new Date(d);x.setDate(d.getDate()+i);dates.push(fmt(x))}
+    dates.forEach((s,i)=>{const c=S.days[s]||{};const extra=[c.tc?"🚩 "+c.tc:"",c.note||""].filter(Boolean).join(" · ");wkRow.getCell(4+i).value=`${s.slice(8)}/${s.slice(5,7)}${extra?"\n"+extra:""}`});
+    for(let c=1;c<=10;c++)st(wkRow.getCell(c),{fill:C.wk,font:{bold:true,color:{argb:C.white}}});
+    [["day","יום"],["night","לילה"]].forEach(([sh,lab],bi)=>{const r0=r+1+bi*2;ws.mergeCells(r0,1,r0+1,1);const lc=ws.getCell(r0,1);lc.value=lab;st(lc,{fill:C.lbl,font:{bold:true,color:{argb:C.white}}});
+      [[false,"ימ\"מ"],[true,"צו 8"]].forEach(([is8,lab2],ri)=>{const row=ws.getRow(r0+ri);
+        if(is8){row.getCell(2).value="צו 8";row.getCell(3).value=t8names}else{ws.mergeCells(r0,2,r0,3);row.getCell(2).value="ימ\"מ"}
+        for(let c=2;c<=3;c++)st(row.getCell(c),{fill:is8?C.t8:C.white,font:{bold:c===2}});
+        dates.forEach((s,i)=>{const cell=row.getCell(4+i);const cf=S.days[s]||{};const pub=!!S.published[mkey(s)];
+          if(cf.blocked){cell.value="חסום";st(cell,{fill:C.blk});return}
+          const R=S.reqs.filter(q=>q.date===s&&q.shift===sh&&P(q.pid)&&((P(q.pid).status==="צו 8")===is8));
+          const items=R.map(q=>{const ok=q.approved;const no=!q.approved&&(q.vis||pub);const h=cf.hrs&&cf.hrs[sh];return{ok,txt:NM[q.pid]+(q.note&&!["שובץ ידנית","שובץ ידני","שיבוץ קבוע"].includes(q.note)?` (${q.note})`:"")+(no?" ✗":"")}});
+          if(sh==="day")S.sims.filter(x=>x.date===s).forEach(x=>x.regs.forEach(pid=>{const p=P(pid);if(p&&((p.status==="צו 8")===is8))items.push({ok:true,txt:NM[pid]+" במאמן"})}));
+          const hrs=cf.hrs&&cf.hrs[sh];cell.value=(hrs&&items.length?`(${hrs[0]}–${hrs[1]})\n`:"")+items.map(x=>x.txt).join("\n");
+          const f=!items.length?(is8?C.t8:C.white):items.every(x=>x.ok)?C.ok:C.pend;st(cell,{fill:f})});
+        row.height=Math.max(20,15*Math.max(1,...dates.map(s=>S.reqs.filter(q=>q.date===s&&q.shift===sh).length+(sh==="day"?S.sims.filter(x=>x.date===s).reduce((a,x)=>a+x.regs.length,0):0)))+4)})});
+    r+=5;d.setDate(d.getDate()+7)}
+  const buf=await wb.xlsx.writeBuffer();const u=URL.createObjectURL(new Blob([buf],{type:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"}));
+  const a=document.createElement("a");a.href=u;a.download=`שיבוץ מילואים ${MN[m-1]} ${y}.xlsx`;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),5000);toast("קובץ האקסל הורד")}
 
 /* sheet */
 function open(h){$("#sheet").innerHTML=h;$("#sheet").classList.add("on");$("#bg").classList.add("on")}
@@ -391,6 +428,7 @@ document.addEventListener("click",e=>{const b=e.target.closest("[data-a],[data-d
   case"linkme":{const q=P(b.dataset.p);FB.setDoc(FB.doc(FB.db,"links/"+U.user.uid),{pid:q.id}).then(()=>{q.uid=U.user.uid;q.email=U.user.email;U.pid=q.id;$("#modeSw").hidden=false;toast("החשבון שלך חובר ל"+q.name);reopen()}).catch(e=>{console.error(e);toast("החיבור נכשל")});break}
   case"copycal":navigator.clipboard.writeText(b.dataset.u).then(()=>toast("הקישור הועתק"),()=>toast(b.dataset.u));break;
   case"newcal":{P(b.dataset.p).calToken=calTok();toast("נוצר קישור חדש");reopen();break}
+  case"xlsx":exportXlsx(months[U.mi]);break;
   case"glogin":FB.signIn().catch(e=>{console.error(e);U.loginErr=true;render()});break;
   case"logout":FB.out();break;
   case"reloadme":onUser(U.user);break;

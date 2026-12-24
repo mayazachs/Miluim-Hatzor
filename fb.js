@@ -1,7 +1,7 @@
 import {initializeApp} from "https://www.gstatic.com/firebasejs/10.12.4/firebase-app.js";
 import {getAuth,onAuthStateChanged,GoogleAuthProvider,signInWithPopup,signOut} from "https://www.gstatic.com/firebasejs/10.12.4/firebase-auth.js";
 import {getFirestore,doc,collection,setDoc,updateDoc,deleteDoc,getDoc,getDocs,onSnapshot,query,where} from "https://www.gstatic.com/firebasejs/10.12.4/firebase-firestore.js";
-import {firebaseConfig,CAL_URL} from "./config.js?v=1798108107";
+import {firebaseConfig,CAL_URL} from "./config.js?v=1798113956";
 export {CAL_URL};
 const app=initializeApp(firebaseConfig);
 export const auth=getAuth(app);
