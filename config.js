@@ -1,2 +1,9 @@
-// הגדרות Firebase (לא סודיות). יוחלפו בהגדרות של הפרויקט.
-export const firebaseConfig={apiKey:"",authDomain:"",projectId:"",appId:""};
+// הגדרות Firebase של הפרויקט (לא סודיות – ההגנה על הנתונים נעשית בכללי האבטחה)
+export const firebaseConfig={
+  apiKey:"AIzaSyDvwT0H-cTEsNGxziOxO_CSxAk_MX28ZPs",
+  authDomain:"miluim-hatzor.firebaseapp.com",
+  projectId:"miluim-hatzor",
+  storageBucket:"miluim-hatzor.firebasestorage.app",
+  messagingSenderId:"55110392920",
+  appId:"1:55110392920:web:37587a3a25540c600efe2d"
+};
