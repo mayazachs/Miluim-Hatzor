@@ -7,3 +7,6 @@ export const firebaseConfig={
   messagingSenderId:"55110392920",
   appId:"1:55110392920:web:37587a3a25540c600efe2d"
 };
+
+// כתובת סקריפט היומן (Google Apps Script). ריק = החיבור ליומן כבוי
+export const CAL_URL="";

@@ -95,6 +95,7 @@ function outAlerts(){khAlerts();const y=+TODAY.slice(0,4),m=+TODAY.slice(5,7);co
       if(w.length)out("yr|"+py,`לא עמד/ה בדרישות שנת ${py} (${w.join(", ")})`)}
   })}
 function checkAlerts(){
+  S.people.forEach(p=>{if(!p.calToken)p.calToken=calTok()});
   outAlerts();
   S.people.forEach(p=>{const c=cur(p);if(!c.l||p.notCurrent)return;const a=p.alerted[c.l]=p.alerted[c.l]||{};
     if(c.g>=60&&!a.a60){a.a60=1;notify(p.id,`שים/י לב: הכשירות שלך תפוג ב-${nice(c.exp)}, בתום 90 יום מהמשמרת האחרונה. כדאי להגיש בקשה למשמרת.`);feed(`${p.name}: הכשירות תפוג ב-${nice(c.exp)} (עברו חודשיים)`,"כשירות")}
@@ -107,6 +108,8 @@ function applyFixed(k){
   S.people.forEach(p=>p.fixed.forEach(f=>{for(let d=1;d<=n;d++){const s=ds(y,m-1,d);if(pd(s).getDay()===+f.dow&&!cfg(s).blocked&&!myReq(p.id,s,f.sh))S.reqs.push({id:uid(),pid:p.id,date:s,shift:f.sh,note:"שיבוץ קבוע",approved:true,fixed:true,vis:!!S.published[k],ts:now()})}}));
 }
 
+const calTok=()=>{const a=new Uint8Array(18);crypto.getRandomValues(a);return Array.from(a,x=>x.toString(36).padStart(2,"0")).join("").slice(0,28)};
+const calLinks=p=>{if(!FB.CAL_URL||!p.calToken)return null;const u=FB.CAL_URL+"?t="+p.calToken;const w="webcal://"+u.replace(/^https?:\/\//,"");return{u,w,g:"https://calendar.google.com/calendar/r?cid="+encodeURIComponent(w)}};
 /* ---------- views ---------- */
 function setMode(m){U.mode=m;$("#vRes").setAttribute("aria-pressed",m==="res");$("#vAdm").setAttribute("aria-pressed",m==="admin");render()}
 $("#vRes").onclick=()=>setMode("res");$("#vAdm").onclick=()=>setMode("admin");
@@ -136,7 +139,8 @@ function resHome(){const p=P(U.pid);const inbox=S.inbox[p.id]||[];const un=inbox
   if(U.tab==="mysum"){const k=months[U.mi];
     const it=[...S.reqs.filter(r=>r.pid===p.id&&r.approved&&r.vis&&mkey(r.date)===k).map(r=>{const hh=hrs(r.date,r.shift);return{d:r.date,t:hstr(r.date,r.shift),c:"s-"+r.shift+" p-ok",u:gcal(r.date,hh[0],hh[1],"מילואים בחצור – "+SH[r.shift])}}),
       ...S.sims.filter(x=>x.regs.includes(p.id)&&mkey(x.date)===k).map(x=>({d:x.date,t:`✈ מאמן (${x.from}–${x.to})`,c:"p-simok",u:x.from&&x.to?gcal(x.date,x.from,x.to,"מאמן פיקוח – מילואים בחצור"):""}))].sort((a,b)=>a.d<b.d?-1:1);
-    const cc=cur(p);body=monthNav()+`<div class="card" style="display:grid;gap:8px;margin-bottom:12px"><h3>הכשירות שלי</h3><div class="banner ${cc.c==="r"?"r":cc.c==="o"?"o":"b"}" style="margin:0">${esc(cc.t)}</div>${cc.why?`<div class="why">${cc.why.map(w=>`<div>• ${esc(w)}</div>`).join("")}</div>`:""}${reqHTML(p)}<div class="sec"><h4>הפרטים שלי</h4><div class="muted">רק את/ה וליה רואים את הפרטים.</div>${ctForm(p,"cr")}</div>
+    const cc=cur(p);body=monthNav()+`<div class="card" style="display:grid;gap:8px;margin-bottom:12px"><h3>הכשירות שלי</h3><div class="banner ${cc.c==="r"?"r":cc.c==="o"?"o":"b"}" style="margin:0">${esc(cc.t)}</div>${cc.why?`<div class="why">${cc.why.map(w=>`<div>• ${esc(w)}</div>`).join("")}</div>`:""}${reqHTML(p)}${(()=>{const L=calLinks(p);return L?`<div class="sec"><h4>📅 חיבור ליומן שלי</h4><div class="muted">מחברים פעם אחת, ומאז המשמרות המאושרות שלך נכנסות ליומן לבד, כולל שינויים. היומן מתעדכן כל כמה שעות.</div><div class="row"><a class="calb" href="${esc(L.g)}" target="_blank" rel="noopener">גוגל קלנדר</a><a class="calb" href="${esc(L.w)}">יומן אייפון</a><button class="ghost" data-a="copycal" data-u="${esc(L.u)}">העתקת הקישור</button></div><div class="muted">הקישור אישי. לא כדאי להעביר אותו לאחרים.</div></div>`:""})()}
+<div class="sec"><h4>הפרטים שלי</h4><div class="muted">רק את/ה וליה רואים את הפרטים.</div>${ctForm(p,"cr")}</div>
 <div class="sec"><h4>עשית ירפ"א?</h4><div class="muted">${esc(ystat(p).t)}</div><div class="row">${dpick("myy",p.yd||"",2015,(+TODAY.slice(0,4)))}<button data-a="myyd">עדכון תאריך הירפ"א</button></div><div class="muted">התוקף מחושב אוטומטית, וליה מקבלת על זה הודעה.</div></div></div><div class="card" style="display:flex;align-items:center;gap:16px;margin-bottom:12px"><span style="font-family:Rubik;font-weight:800;font-size:48px;line-height:1">${it.length}</span><div><b>${it.length===1?"יום מילואים":"ימי מילואים"} ב${mlabel(k)}</b><div class="muted">כולל ימי מאמן. מופיעות רק משמרות שליה אישרה ופרסמה.</div></div></div>
     <div class="list">${it.length?it.map(i=>`<div class="item"><b style="width:5.5em">${nice(i.d)}</b><span class="pill ${i.c}" style="font-size:14px;padding:4px 10px">${esc(i.t)}</span><span class="grow"></span>${i.u?calBtn(i.u):""}</div>`).join(""):'<p class="muted">אין עדיין ימים מאושרים בחודש הזה.</p>'}</div>`}
   if(U.tab==="kh"){const ms=khMonths().slice().reverse();
@@ -242,6 +246,7 @@ function card(id){const p=P(id);const c=cur(p);const k=months[U.mi];const n=S.re
   <div class="sec"><h4>שיבוץ קבוע (לא חובה)</h4><div class="muted">משמרת קבועה נכנסת כמאושרת בכל חודש חדש, וכל תאריך אפשר לשנות ידנית.</div>${p.fixed.map((f,i)=>`<div class="row"><span class="tag">כל יום ${DW[f.dow]}' · ${SH[f.sh]}</span><button class="ghost" style="min-height:32px" data-a="fixrm" data-p="${id}" data-i="${i}">הסרה</button></div>`).join("")}
   <div class="row"><select id="fd" style="width:auto">${DW.map((d,i)=>`<option value="${i}">יום ${d}'</option>`).join("")}</select><select id="fs" style="width:auto"><option value="day">יום</option><option value="night">לילה</option></select><button class="ghost" data-a="fixadd" data-p="${id}">הוספה</button></div></div>
   <div class="sec"><h4>פרטי התקשרות</h4>${(p.ct||{}).phone?`<div class="row"><a class="calb" href="tel:${esc((p.ct||{}).phone)}">📞 חיוג</a><a class="calb" href="https://wa.me/${waNum(p.ct.phone)}" target="_blank" rel="noopener">💬 וואטסאפ</a>${p.ct.email?`<a class="calb" href="mailto:${esc(p.ct.email)}">✉️ מייל</a>`:""}</div>`:""}${ctForm(p,"ca")}</div>
+  <div class="sec"><h4>קישור היומן</h4><div class="muted">${p.calToken?"נוצר קישור יומן אישי.":"הקישור ייווצר אוטומטית."} אם הקישור דלף, אפשר ליצור חדש, ואז צריך לחבר את היומן מחדש.</div><button class="ghost" data-a="newcal" data-p="${id}">יצירת קישור יומן חדש</button></div>
   <div class="sec"><h4>חשבון מחובר</h4>${p.uid?`<div>${esc(p.email||"")}</div><button class="ghost" data-a="unlink" data-p="${id}">ניתוק החשבון</button>`:`<div class="muted">עוד לא חובר חשבון גוגל.</div>${U.user&&!S.people.some(x=>x.uid===U.user.uid)?`<button class="ghost" data-a="linkme" data-p="${id}">זה אני – חיבור החשבון שלי לכרטיס הזה</button>`:""}`}</div>
   <div class="sec"><h4>הסרה מהמערכת</h4><div class="muted">מוחק את המילואימניק ואת כל המשמרות, הבקשות וההרשמות שלו. אי אפשר לבטל.</div><button class="${U.rmArm===id?"":"ghost"}" style="${U.rmArm===id?"background:var(--bad);color:#fff":""}" data-a="rmp" data-p="${id}">${U.rmArm===id?"לחיצה נוספת תסיר את "+esc(p.name):"הסרת "+esc(p.name)}</button></div>`}
 
@@ -384,6 +389,8 @@ document.addEventListener("click",e=>{const b=e.target.closest("[data-a],[data-d
   case"prev":U.mi--;render();break;case"next":U.mi++;render();break;case"close":close();break;
   case"backup":{const data={at:new Date().toISOString(),people:S.people,reqs:S.reqs,sims:S.sims,days:S.days,feed:S.feed,hours:S.hours,certs:S.certs,published:S.published};const u=URL.createObjectURL(new Blob([JSON.stringify(data,null,1)],{type:"application/json"}));const a=document.createElement("a");a.href=u;a.download=`miluim-hatzor-backup-${TODAY}.json`;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),5000);toast("הגיבוי הורד");break}
   case"linkme":{const q=P(b.dataset.p);FB.setDoc(FB.doc(FB.db,"links/"+U.user.uid),{pid:q.id}).then(()=>{q.uid=U.user.uid;q.email=U.user.email;U.pid=q.id;$("#modeSw").hidden=false;toast("החשבון שלך חובר ל"+q.name);reopen()}).catch(e=>{console.error(e);toast("החיבור נכשל")});break}
+  case"copycal":navigator.clipboard.writeText(b.dataset.u).then(()=>toast("הקישור הועתק"),()=>toast(b.dataset.u));break;
+  case"newcal":{P(b.dataset.p).calToken=calTok();toast("נוצר קישור חדש");reopen();break}
   case"glogin":FB.signIn().catch(e=>{console.error(e);U.loginErr=true;render()});break;
   case"logout":FB.out();break;
   case"reloadme":onUser(U.user);break;
