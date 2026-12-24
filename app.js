@@ -242,7 +242,7 @@ function card(id){const p=P(id);const c=cur(p);const k=months[U.mi];const n=S.re
   <div class="sec"><h4>שיבוץ קבוע (לא חובה)</h4><div class="muted">משמרת קבועה נכנסת כמאושרת בכל חודש חדש, וכל תאריך אפשר לשנות ידנית.</div>${p.fixed.map((f,i)=>`<div class="row"><span class="tag">כל יום ${DW[f.dow]}' · ${SH[f.sh]}</span><button class="ghost" style="min-height:32px" data-a="fixrm" data-p="${id}" data-i="${i}">הסרה</button></div>`).join("")}
   <div class="row"><select id="fd" style="width:auto">${DW.map((d,i)=>`<option value="${i}">יום ${d}'</option>`).join("")}</select><select id="fs" style="width:auto"><option value="day">יום</option><option value="night">לילה</option></select><button class="ghost" data-a="fixadd" data-p="${id}">הוספה</button></div></div>
   <div class="sec"><h4>פרטי התקשרות</h4>${(p.ct||{}).phone?`<div class="row"><a class="calb" href="tel:${esc((p.ct||{}).phone)}">📞 חיוג</a><a class="calb" href="https://wa.me/${waNum(p.ct.phone)}" target="_blank" rel="noopener">💬 וואטסאפ</a>${p.ct.email?`<a class="calb" href="mailto:${esc(p.ct.email)}">✉️ מייל</a>`:""}</div>`:""}${ctForm(p,"ca")}</div>
-  <div class="sec"><h4>חשבון מחובר</h4>${p.uid?`<div>${esc(p.email||"")}</div><button class="ghost" data-a="unlink" data-p="${id}">ניתוק החשבון</button>`:'<div class="muted">עוד לא חובר חשבון גוגל.</div>'}</div>
+  <div class="sec"><h4>חשבון מחובר</h4>${p.uid?`<div>${esc(p.email||"")}</div><button class="ghost" data-a="unlink" data-p="${id}">ניתוק החשבון</button>`:`<div class="muted">עוד לא חובר חשבון גוגל.</div>${U.user&&!S.people.some(x=>x.uid===U.user.uid)?`<button class="ghost" data-a="linkme" data-p="${id}">זה אני – חיבור החשבון שלי לכרטיס הזה</button>`:""}`}</div>
   <div class="sec"><h4>הסרה מהמערכת</h4><div class="muted">מוחק את המילואימניק ואת כל המשמרות, הבקשות וההרשמות שלו. אי אפשר לבטל.</div><button class="${U.rmArm===id?"":"ghost"}" style="${U.rmArm===id?"background:var(--bad);color:#fff":""}" data-a="rmp" data-p="${id}">${U.rmArm===id?"לחיצה נוספת תסיר את "+esc(p.name):"הסרת "+esc(p.name)}</button></div>`}
 
 /* quick update: fixed template */
@@ -383,6 +383,7 @@ document.addEventListener("click",e=>{const b=e.target.closest("[data-a],[data-d
   case"shift":openDay(b.dataset.d,b.dataset.sh);break;
   case"prev":U.mi--;render();break;case"next":U.mi++;render();break;case"close":close();break;
   case"backup":{const data={at:new Date().toISOString(),people:S.people,reqs:S.reqs,sims:S.sims,days:S.days,feed:S.feed,hours:S.hours,certs:S.certs,published:S.published};const u=URL.createObjectURL(new Blob([JSON.stringify(data,null,1)],{type:"application/json"}));const a=document.createElement("a");a.href=u;a.download=`miluim-hatzor-backup-${TODAY}.json`;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),5000);toast("הגיבוי הורד");break}
+  case"linkme":{const q=P(b.dataset.p);FB.setDoc(FB.doc(FB.db,"links/"+U.user.uid),{pid:q.id}).then(()=>{q.uid=U.user.uid;q.email=U.user.email;U.pid=q.id;$("#modeSw").hidden=false;toast("החשבון שלך חובר ל"+q.name);reopen()}).catch(e=>{console.error(e);toast("החיבור נכשל")});break}
   case"glogin":FB.signIn().catch(e=>{console.error(e);toast("הכניסה לא הצליחה, נסו שוב")});break;
   case"logout":FB.out();break;
   case"reloadme":onUser(U.user);break;
