@@ -1,4 +1,4 @@
-import * as FB from "./fb.js?v=1798450443";
+import * as FB from "./fb.js?v=1798451069";
 {
 const CERTS=["הסעה","תיאומים","מס' 2","דרג א'","דרג ב'","הקפה","גישה","דרג ג'","ACC"];
 const MN=["ינואר","פברואר","מרץ","אפריל","מאי","יוני","יולי","אוגוסט","ספטמבר","אוקטובר","נובמבר","דצמבר"];
@@ -319,7 +319,7 @@ const J=o=>JSON.stringify(o);
 const clean=o=>JSON.parse(J(o));
 function docsOf(){const D={};const adm=U.isAdmin;
   if(adm){
-    S.people.forEach(p=>{D["people/"+p.id]=clean(p);D["roster/"+p.id]={name:p.name}});
+    S.people.forEach(p=>{D["people/"+p.id]=clean(p);D["roster/"+p.id]={name:p.name};if(p.uid)D["owners/"+p.id]={uid:p.uid,email:p.email||""}});
     D["meta/config"]=clean({hours:S.hours,certs:S.certs,published:S.published,fixedDone:S.fixedDone,khAlert:S.khAlert||{}});
     if(S.adminEmails&&S.adminEmails.length)D["meta/admins"]={emails:S.adminEmails};
     const byM={};Object.entries(S.days).forEach(([d,c])=>{(byM[mkey(d)]=byM[mkey(d)]||{})[d]=c});Object.entries(byM).forEach(([m,v])=>D["days/"+m]=clean({d:v}));
@@ -372,12 +372,12 @@ async function onUser(user){U.user=user;U.ready=false;LAST={};S.people=[];S.reqs
   U.mode=U.isAdmin?"admin":"res";
   try{const l=await FB.getDoc(FB.doc(FB.db,"links/"+user.uid));if(l.exists())U.pid=l.data().pid}catch(e){}
   if(!U.pid&&!U.isAdmin){try{const c=await FB.getDoc(FB.doc(FB.db,"claims/"+user.uid));U.claim=c.exists()?c.data():null}catch(e){U.claim=null}
-    if(!U.claim){try{const r=await FB.getDocs(FB.collection(FB.db,"roster"));U.roster=[];r.forEach(d=>U.roster.push({id:d.id,name:d.data().name}));U.roster.sort((a,b)=>a.name.localeCompare(b.name,"he"))}catch(e){U.roster=[]}}}
+    if(!U.claim){try{const r=await FB.getDocs(FB.collection(FB.db,"roster"));let taken=new Set();try{const o=await FB.getDocs(FB.collection(FB.db,"owners"));o.forEach(d=>taken.add(d.id))}catch(e){}U.roster=[];r.forEach(d=>{if(!taken.has(d.id))U.roster.push({id:d.id,name:d.data().name})});U.roster.sort((a,b)=>a.name.localeCompare(b.name,"he"))}catch(e){U.roster=[]}}}
   U.ready=true;$("#modeSw").hidden=!(U.isAdmin&&U.pid);subscribe();render()}
-function signInView(){return `<div class="card login"><img src="emblem.png" alt="" width="120" height="120" style="justify-self:center"><h2>כניסה</h2><p class="muted">נכנסים עם חשבון הגוגל שלך. בכניסה הראשונה בוחרים את השם שלך מהרשימה, וליה מאשרת את החיבור.</p><button data-a="glogin">כניסה עם Google</button>${U.loginErr?`<div class="banner o" style="margin:0">הכניסה לא הצליחה. אם פתחת את הקישור מתוך אפליקציה אחרת (כמו Claude או אינסטגרם), צריך לפתוח אותו בדפדפן עצמו: בספארי באייפון או בכרום באנדרואיד. אפשר להעתיק את הכתובת ולהדביק אותה שם.<div dir="ltr" style="margin-top:6px;font-weight:700">${esc(location.href.split("#")[0])}</div></div>`:""}</div>`}
+function signInView(){return `<div class="card login"><img src="emblem.png" alt="" width="120" height="120" style="justify-self:center"><h2>כניסה</h2><p class="muted">נכנסים עם חשבון הגוגל שלך. בכניסה הראשונה בוחרים את השם שלך מהרשימה, ומשם האפליקציה נפתחת אוטומטית.</p><button data-a="glogin">כניסה עם Google</button>${U.loginErr?`<div class="banner o" style="margin:0">הכניסה לא הצליחה. אם פתחת את הקישור מתוך אפליקציה אחרת (כמו Claude או אינסטגרם), צריך לפתוח אותו בדפדפן עצמו: בספארי באייפון או בכרום באנדרואיד. אפשר להעתיק את הכתובת ולהדביק אותה שם.<div dir="ltr" style="margin-top:6px;font-weight:700">${esc(location.href.split("#")[0])}</div></div>`:""}</div>`}
 function claimView(){const out=`<button class="ghost" data-a="logout">התנתקות</button>`;
   if(U.claim)return `<div class="card login"><h2>ממתין לאישור</h2><p>ביקשת להתחבר בתור <b>${esc(U.claim.name)}</b>. ליה תאשר בקרוב, ואז האפליקציה תיפתח.</p><p class="muted">מחובר/ת עם ${esc(U.user.email)}</p><div class="row"><button data-a="reloadme">בדיקה שוב</button>${out}</div></div>`;
-  return `<div class="card login"><h2>מי את/ה?</h2><p class="muted">בחר/י את השם שלך. אחרי שליה תאשר, החשבון ${esc(U.user.email)} יחובר אליו.</p><select id="clp"><option value="">בחירת שם</option>${(U.roster||[]).map(r=>`<option value="${r.id}">${esc(r.name)}</option>`).join("")}</select><button data-a="claim">שליחה לאישור</button>${out}</div>`}
+  return `<div class="card login"><h2>מי את/ה?</h2><p class="muted">בחר/י את השם שלך. החשבון ${esc(U.user.email)} יחובר אליו, ומהכניסה הבאה האפליקציה תיפתח ישר. אם השם שלך לא מופיע, פנו לליה.</p><select id="clp"><option value="">בחירת שם</option>${(U.roster||[]).map(r=>`<option value="${r.id}">${esc(r.name)}</option>`).join("")}</select><button data-a="claim">זה אני – כניסה</button>${out}</div>`}
 function loadingView(){return `<div class="card login"><p class="muted">טוען…</p></div>`}
 /* ---------- Excel export ---------- */
 function loadExcelJS(){return window.ExcelJS?Promise.resolve(window.ExcelJS):new Promise((ok,no)=>{const s=document.createElement("script");s.src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js";s.onload=()=>ok(window.ExcelJS);s.onerror=()=>no(new Error("load"));document.head.appendChild(s)})}
@@ -443,7 +443,7 @@ document.addEventListener("click",e=>{const b=e.target.closest("[data-a],[data-d
   case"shift":openDay(b.dataset.d,b.dataset.sh);break;
   case"prev":U.mi--;render();break;case"next":U.mi++;render();break;case"close":close();break;
   case"backup":{const data={at:new Date().toISOString(),people:S.people,reqs:S.reqs,sims:S.sims,days:S.days,feed:S.feed,hours:S.hours,certs:S.certs,published:S.published};const u=URL.createObjectURL(new Blob([JSON.stringify(data,null,1)],{type:"application/json"}));const a=document.createElement("a");a.href=u;a.download=`miluim-hatzor-backup-${TODAY}.json`;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),5000);toast("הגיבוי הורד");break}
-  case"linkme":{const q=P(b.dataset.p);FB.setDoc(FB.doc(FB.db,"links/"+U.user.uid),{pid:q.id}).then(()=>{q.uid=U.user.uid;q.email=U.user.email;U.pid=q.id;$("#modeSw").hidden=false;toast("החשבון שלך חובר ל"+q.name);reopen()}).catch(e=>{console.error(e);toast("החיבור נכשל")});break}
+  case"linkme":{const q=P(b.dataset.p);Promise.all([FB.setDoc(FB.doc(FB.db,"links/"+U.user.uid),{pid:q.id}),FB.setDoc(FB.doc(FB.db,"owners/"+q.id),{uid:U.user.uid,email:U.user.email,at:Date.now()})]).then(()=>{q.uid=U.user.uid;q.email=U.user.email;U.pid=q.id;$("#modeSw").hidden=false;toast("החשבון שלך חובר ל"+q.name);reopen()}).catch(e=>{console.error(e);toast("החיבור נכשל")});break}
   case"copycal":navigator.clipboard.writeText(b.dataset.u).then(()=>toast("הקישור הועתק"),()=>toast(b.dataset.u));break;
   case"newcal":{P(b.dataset.p).calToken=calTok();toast("נוצר קישור חדש");reopen();break}
   case"xlsx":exportXlsx(months[U.mi]);break;
@@ -451,11 +451,11 @@ document.addEventListener("click",e=>{const b=e.target.closest("[data-a],[data-d
   case"glogin":FB.signIn().catch(e=>{console.error(e);U.loginErr=true;render()});break;
   case"logout":FB.out();break;
   case"reloadme":onUser(U.user);break;
-  case"claim":{const id=$("#clp").value;if(!id)return toast("צריך לבחור שם");const r=(U.roster||[]).find(x=>x.id===id);const c={pid:id,name:r.name,email:U.user.email,at:Date.now()};FB.setDoc(FB.doc(FB.db,"claims/"+U.user.uid),c).then(()=>{U.claim=c;render()}).catch(e=>{console.error(e);toast("השליחה נכשלה")});break}
+  case"claim":{const id=$("#clp").value;if(!id)return toast("צריך לבחור שם");const r=(U.roster||[]).find(x=>x.id===id);const uid=U.user.uid,em=U.user.email;const bt=FB.writeBatch(FB.db);bt.set(FB.doc(FB.db,"owners/"+id),{uid,email:em,at:Date.now()});bt.set(FB.doc(FB.db,"links/"+uid),{pid:id});bt.update(FB.doc(FB.db,"people/"+id),{uid,email:em});bt.commit().then(()=>FB.setDoc(FB.doc(FB.db,"feed/"+uid+"-"+Date.now()),{id:uid+"-"+Date.now(),ts:now(),at:Date.now(),text:`${r.name} התחבר/ה לאפליקציה עם ${em}`,kind:"חיבור",read:false}).catch(()=>{})).then(()=>onUser(U.user)).catch(e=>{console.error(e);toast("החיבור נכשל. ייתכן שמישהו כבר מחובר לשם הזה – פנו לליה.");onUser(U.user)});break}
   case"approve":{const c=(S.claims||[]).find(x=>x.uid===b.dataset.u);const q=c&&P(c.pid);if(!q)return toast("השם הזה כבר לא קיים");if(q.uid&&q.uid!==c.uid)return toast("לשם הזה כבר מחובר חשבון אחר. נתקו אותו קודם בכרטיס.");
     FB.setDoc(FB.doc(FB.db,"links/"+c.uid),{pid:q.id}).then(()=>{q.uid=c.uid;q.email=c.email;return FB.deleteDoc(FB.doc(FB.db,"claims/"+c.uid))}).then(()=>{toast(q.name+" חובר/ה");if(U.user.uid===c.uid){onUser(U.user)}else render()}).catch(e=>{console.error(e);toast("האישור נכשל")});break}
   case"reject":FB.deleteDoc(FB.doc(FB.db,"claims/"+b.dataset.u)).then(()=>toast("הבקשה נדחתה"));break;
-  case"unlink":{const q=P(b.dataset.p);if(!q.uid)break;const u0=q.uid;FB.deleteDoc(FB.doc(FB.db,"links/"+u0)).then(()=>{q.uid=null;q.email=null;toast("החשבון נותק");reopen()});break}
+  case"unlink":{const q=P(b.dataset.p);if(!q.uid)break;const u0=q.uid;Promise.all([FB.deleteDoc(FB.doc(FB.db,"links/"+u0)),FB.deleteDoc(FB.doc(FB.db,"owners/"+q.id))]).then(()=>{q.uid=null;q.email=null;toast("החשבון נותק");reopen()});break}
   case"import":{const f=($("#impf")&&$("#impf").files[0])||U.impFile;if(!f)return toast("צריך לבחור קובץ");f.text().then(t=>{let d;try{d=JSON.parse(t)}catch(e){return toast("הקובץ לא תקין")}if(!Array.isArray(d.people))return toast("הקובץ לא תקין");
     d.people.forEach((p,i)=>{const q={alerted:{},fixed:[],certs:{},lastBefore:"",notCurrent:false,...p,order:i};const ex=S.people.findIndex(x=>x.id===q.id);if(ex>=0)S.people[ex]={...S.people[ex],...q};else S.people.push(q)});if(d.hours)S.hours=d.hours;if(d.certs)S.certs=d.certs;toast(`יובאו ${d.people.length} אנשים`);render()});break}
   case"req":{const d=b.dataset.d,sh=b.dataset.sh;const note=($("#n-"+sh)||{}).value||"";const late=!!S.published[mkey(d)];
@@ -490,7 +490,7 @@ document.addEventListener("click",e=>{const b=e.target.closest("[data-a],[data-d
   case"khc":{const q=P(b.dataset.p);q.kh=q.kh||{};const m=b.dataset.m;if(q.kh[m])delete q.kh[m];else q.kh[m]={ts:now(),by:U.mode};render();break}
   case"khremind":{const m=b.dataset.m;const miss=S.people.filter(q=>!khRead(q,m));miss.forEach(q=>notify(q.id,`תזכורת: עוד לא סימנת שקראת את קו"ח ${mlabel(m)}. אפשר לסמן בלשונית "קו"ח".`));toast(`נשלחה תזכורת ל-${miss.length} אנשים`);break}
   case"ctsave":{const q=P(b.dataset.p);q.ct=q.ct||{};CTF.forEach(([k])=>{const el=$(`#${b.dataset.pre}-${k}`);if(el)q.ct[k]=el.value.trim()});if(U.mode==="res")feed(`${q.name} עדכן/ה פרטי התקשרות`,"פרטים");toast("הפרטים נשמרו");if($("#sheet").classList.contains("on"))reopen();else render();break}
-  case"rmp":{const id=b.dataset.p;if(U.rmArm!==id){U.rmArm=id;reopen();break}const nm=P(id).name;if(P(id).uid)FB.deleteDoc(FB.doc(FB.db,"links/"+P(id).uid));S.people=S.people.filter(x=>x.id!==id);S.reqs=S.reqs.filter(r=>r.pid!==id);S.sims.forEach(x=>x.regs=x.regs.filter(i=>i!==id));U.rmArm=null;toast(nm+" הוסר/ה");close();break}
+  case"rmp":{const id=b.dataset.p;if(U.rmArm!==id){U.rmArm=id;reopen();break}const nm=P(id).name;if(P(id).uid){FB.deleteDoc(FB.doc(FB.db,"links/"+P(id).uid));FB.deleteDoc(FB.doc(FB.db,"owners/"+id))}S.people=S.people.filter(x=>x.id!==id);S.reqs=S.reqs.filter(r=>r.pid!==id);S.sims.forEach(x=>x.regs=x.regs.filter(i=>i!==id));U.rmArm=null;toast(nm+" הוסר/ה");close();break}
   case"task":{const q=P(b.dataset.p);q.tasks=q.tasks||{};const kk=b.dataset.k;if(q.tasks[kk])delete q.tasks[kk];else{q.tasks[kk]={ts:now(),by:U.mode};if(U.mode==="res"){const t=TASKS.find(x=>kk.startsWith(x.id+"|"));feed(`${q.name} סימן/ה שביצע/ה: ${t?t.t:kk}`,"כשירות")}}if($("#sheet").classList.contains("on"))reopen();else render();break}
   case"sf":{U.sf=b.dataset.v;render();break}
   case"cf":{U.cf=b.dataset.v;render();break}
