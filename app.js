@@ -1,4 +1,4 @@
-import * as FB from "./fb.js?v=1798650954";
+import * as FB from "./fb.js?v=1798651285";
 {
 const CERTS=["הסעה","תיאומים","מס' 2","דרג א'","דרג ב'","הקפה","גישה","דרג ג'","ACC"];
 const MN=["ינואר","פברואר","מרץ","אפריל","מאי","יוני","יולי","אוגוסט","ספטמבר","אוקטובר","נובמבר","דצמבר"];
@@ -95,7 +95,7 @@ function outAlerts(){khAlerts();const y=+TODAY.slice(0,4),m=+TODAY.slice(5,7);co
     if(py+"-01-01">=START&&!isTz(p)){const s=stats(p,py+"-01-01",py+"-12-31");const w=[];if(s.d<12)w.push(`${s.d}/12 ימים`);TASKS.filter(t=>t.per==="y").forEach(t=>{if(!(p.tasks||{})[t.id+"|"+py])w.push(`לא בוצע: ${t.t}`)});
       if(w.length)out("yr|"+py,`לא עמד/ה בדרישות שנת ${py} (${w.join(", ")})`)}
   })}
-function checkAlerts(){
+function checkAlerts(){if(U.viewer)return;
   yrpSync();
   S.people.forEach(p=>{if(!p.calToken)p.calToken=calTok()});
   outAlerts();
@@ -133,7 +133,7 @@ const perBtn=k=>{const mm=+k.slice(5);if(mm===6||mm===12){const P1=PERIOD(k+"-01
 const simAdd=x=>`<div class="row" style="margin-top:6px"><select id="sa-${x.id}" style="flex:1"><option value="">שיבוץ ידני למאמן</option>${S.people.filter(p=>!x.regs.includes(p.id)).slice().sort((a,b)=>a.name.localeCompare(b.name,"he")).map(p=>`<option value="${p.id}">${esc(p.name)}</option>`).join("")}</select><button class="ghost" data-a="simadd" data-id="${x.id}">שיבוץ</button></div>`;
 const YRE=/ירפ["״'׳]?א/;const yReqs=p=>S.reqs.filter(r=>r.pid===p.id&&r.approved&&r.an&&YRE.test(r.an)).map(r=>r.date).sort();
 const yPlanned=p=>yReqs(p).find(d=>d>TODAY);
-function yrpSync(){S.people.forEach(p=>{const L=yReqs(p).filter(d=>d<=TODAY).pop();const A=p.ydAuto;
+function yrpSync(){if(U.viewer)return;S.people.forEach(p=>{const L=yReqs(p).filter(d=>d<=TODAY).pop();const A=p.ydAuto;
   if(A&&p.yd!==A.date){delete p.ydAuto;return yrpSync1(p,L,null)}yrpSync1(p,L,A)})}
 function yrpSync1(p,L,A){if(L){if(A&&A.date===L)return;if(!A&&p.yd&&p.yd>=L)return;const prev=A?A.prev:(p.yd||"");p.yd=L;p.ydAuto={date:L,prev};feed(`עודכן תאריך ירפ"א של ${p.name} ל-${nice(L)}.${L.slice(2,4)} (לפי השיבוץ)`,'ירפ"א')}
   else if(A){p.yd=A.prev||"";delete p.ydAuto;feed(`תאריך הירפ"א של ${p.name} הוחזר ל-${p.yd?nice(p.yd)+"."+p.yd.slice(2,4):"ללא תאריך"} (הירפ"א הוסר מהשיבוץ)`,'ירפ"א')}}
@@ -200,7 +200,7 @@ function resDay(s,only){const p=P(U.pid);const c=cfg(s);let h=`<button class="x"
   return h}
 
 /* admin */
-function admHome(){const un=S.feed.filter(f=>!f.read).length;const tabs=[["board","לוח שיבוץ"],["staff","המילואימניקים"+((S.claims||[]).length?`<span class="badge">${S.claims.length}</span>`:"")],["certs","הסמכות"],["kh",'קו"ח'],["cur","כשירות"],["sim","מאמן"],["sum","סיכום חודשי"],["feed","לוח הודעות"+(un?`<span class="badge">${un}</span>`:"")],["set","הגדרות"]];
+function admHome(){const un=S.feed.filter(f=>!f.read).length;const tabs=[["board","לוח שיבוץ"],["staff","המילואימניקים"+((S.claims||[]).length?`<span class="badge">${S.claims.length}</span>`:"")],["certs","הסמכות"],["kh",'קו"ח'],["cur","כשירות"],["sim","מאמן"],["sum","סיכום חודשי"],["feed","לוח הודעות"+(un?`<span class="badge">${un}</span>`:"")],["set","הגדרות"]].filter(t=>!U.viewer||t[0]!=="set");if(U.viewer&&U.atab==="set")U.atab="board";
   yrpSync();const a={name:(U.user&&U.user.displayName)||"מנהלת"};let body="";const k=months[U.mi];
   if(U.atab==="board"){if(U.mi>=CURI)applyFixed(k);const reqN=S.reqs.filter(r=>mkey(r.date)===k).length;
     body=monthNav()+`<div class="card" style="margin-bottom:12px;display:grid;gap:10px"><div class="row"><div class="grow">${S.published[k]?`✅ השיבוץ פורסם. שינויים מעכשיו ישלחו התראה אישית.`:`הגשה פתוחה עד ${nice(deadline(k))} · ${reqN} בקשות`}</div>
@@ -239,11 +239,11 @@ function admHome(){const un=S.feed.filter(f=>!f.read).length;const tabs=[["board
     const tot=cnt.reduce((s,c)=>[s[0]+c.d,s[1]+c.nt,s[2]+c.sm],[0,0,0]);
     body=monthNav()+sumToggle()+`<p class="muted">משמרות מאושרות ${RG.lbl} לכל אדם. סה"כ: ${tot[0]+2*tot[1]+tot[2]} ימי מילואים (${tot[0]} משמרות יום · ${tot[1]} לילות · ${tot[2]} מאמן). לילה מכסה את התאריך שלו ואת התאריך שאחריו, וכל תאריך נספר פעם אחת.</p><div class="seg" style="margin-bottom:12px">${[["","הכול",cnt.length],["d0","0 ימים",cnt.filter(flt.d0).length],["n0","0 לילות",cnt.filter(flt.n0).length]].map(([v,t,n])=>`<button data-a="sf" data-v="${v}" aria-pressed="${(U.sf||"")===v}">${t} (${n})</button>`).join("")}</div>${show.length?"":'<p class="muted">אין אנשים בסינון הזה.</p>'}<div class="hive">${show.map(({p,d,nt,sm,n})=>`<button class="cell cl-s" data-p="${p.id}" data-name="${esc(p.name)}" style="border-color:${p.color}"><span class="ini" style="background:${p.color}">${esc(p.ini)}</span><b>${esc(p.name)}</b><span class="dn"><span class="pill s-day p-ok">☀ ${d}</span><span class="pill s-night p-ok">☾ ${nt}</span></span>${sm?`<small>✈ מאמן: ${sm}</small>`:""}<small><b>סה"כ ${n} ימי מילואים</b></small></button>`).join("")}</div>`}
   if(U.atab==="feed"){const h=S.feed.map(f=>`<div class="item ${f.read?"":"unread"}" data-name="${esc(f.text)}"><span class="tag">${esc(f.kind)}</span><div class="grow">${esc(f.text)}<div class="muted">${esc(f.ts)}</div></div></div>`).join("");S.feed.forEach(f=>f.read=true);body=`<div class="top"><h2>לוח הודעות</h2></div><div class="list">${h||'<p class="muted">אין הודעות.</p>'}</div>`}
-  if(U.atab==="set")body=`<div class="top"><h2>הגדרות</h2></div><div class="card" style="display:grid;gap:10px;margin-bottom:12px"><h3>מנהלים</h3><p class="muted">כתובות הג׳ימייל של המנהלים, כתובת בכל שורה. מי שמופיע כאן נכנס לתצוגת מנהל.</p><textarea id="adm-emails" rows="3" dir="ltr">${esc((S.adminEmails&&S.adminEmails.length?S.adminEmails:[U.user.email]).join("\n"))}</textarea><button data-a="saveadm">שמירה</button></div>
+  if(U.atab==="set")body=`<div class="top"><h2>הגדרות</h2></div><div class="card" style="display:grid;gap:10px;margin-bottom:12px"><h3>מנהלים</h3><p class="muted">כתובות הג׳ימייל של המנהלים, כתובת בכל שורה. מי שמופיע כאן נכנס לתצוגת מנהל.</p><textarea id="adm-emails" rows="3" dir="ltr">${esc((S.adminEmails&&S.adminEmails.length?S.adminEmails:[U.user.email]).join("\n"))}</textarea><button data-a="saveadm">שמירה</button></div><div class="card" style="display:grid;gap:10px;margin-bottom:12px"><h3>צופים (צפייה בלבד)</h3><p class="muted">כתובות הג׳ימייל של מי שרואה את תצוגת המנהל בלי אפשרות לשנות שום דבר, כתובת בכל שורה. הם רואים את הלוח, הכשירות, המאמן, הקו"ח והסיכומים, ובלוח ההודעות את כל השינויים שליה עושה.</p><textarea id="view-emails" rows="3" dir="ltr">${esc((S.viewerEmails||[]).join("\n"))}</textarea><button data-a="saveview">שמירה</button></div>
     <div class="card" style="display:grid;gap:10px;margin-bottom:12px"><h3>שעות ברירת מחדל</h3>${[["day","יום"],["nightWk","לילה באמצע השבוע"],["nightWe","לילה בסוף שבוע (שישי ושבת)"]].map(([k2,t])=>`<div class="grid2"><b>${t}</b><input type="time" data-hf="${k2}" value="${S.hours[k2][0]}"><input type="time" data-ht="${k2}" value="${S.hours[k2][1]}"></div>`).join("")}<button data-a="savehrs">שמירה</button></div>
     <div class="card" style="display:grid;gap:10px;margin-bottom:12px"><h3>רשימת הסמכות</h3><p class="muted">ההסמכות במגדל. אפשר להוסיף הסמכה חדשה.</p><div class="row">${S.certs.map(c=>`<span class="tag">${esc(c)}</span>`).join("")||'<span class="muted">עוד לא נטענו הסמכות</span>'}</div><div class="row"><input id="nc" placeholder="שם הסמכה" style="flex:1"><button class="ghost" data-a="addcert">הוספה</button></div></div>
     <div class="card" style="display:grid;gap:10px;margin-bottom:12px"><h3>גיבוי</h3><p class="muted">הורדת כל הנתונים לקובץ. כדאי לעשות את זה פעם בחודש ולשמור את הקובץ.</p><button class="ghost" data-a="backup">הורדת גיבוי</button></div><div class="card" style="display:grid;gap:10px"><h3>ייבוא נתונים התחלתיים</h3><p class="muted">טעינת רשימת המילואימניקים מקובץ (חד פעמי). אנשים עם אותו מזהה יעודכנו.</p><input type="file" id="impf" accept=".json,application/json"><button class="ghost" data-a="import">ייבוא</button></div>`;
-  return `<div class="top"><h2>שלום, ${esc(a.name)}</h2><button class="ghost" data-a="logout">התנתקות</button></div><div class="tabs" role="tablist">${tabs.map(([v,t])=>`<button role="tab" data-at="${v}" aria-selected="${U.atab===v}">${t}</button>`).join("")}</div>${["staff","certs","cur","sum","feed","sim","kh"].includes(U.atab)?`<input id="q" type="search" placeholder="🔎 חיפוש לפי שם" value="${esc(U.q)}" style="margin-bottom:12px" autocomplete="off">`:""}${body}`}
+  return `<div class="top"><h2>שלום, ${esc(a.name)}${U.viewer?' <span class="tag" style="font-size:13px;vertical-align:middle">👁 צפייה בלבד</span>':""}</h2><button class="ghost" data-a="logout">התנתקות</button></div><div class="tabs" role="tablist">${tabs.map(([v,t])=>`<button role="tab" data-at="${v}" aria-selected="${U.atab===v}">${t}</button>`).join("")}</div>${["staff","certs","cur","sum","feed","sim","kh"].includes(U.atab)?`<input id="q" type="search" placeholder="🔎 חיפוש לפי שם" value="${esc(U.q)}" style="margin-bottom:12px" autocomplete="off">`:""}${body}`}
 function var_(n){return `var(--${n})`}
 function admCell(s,c){let h=c.tc?`<span class="pill p-tc">🚩 ${esc(c.tc)}</span>`:"";if(c.blocked)return h+'<span class="pill p-na">חסום</span>';
   ["day","night"].forEach(sh=>{const R=S.reqs.filter(r=>r.date===s&&r.shift===sh);const ok=R.filter(r=>r.approved).length;const need=c.need?c.need[sh]:null;
@@ -328,11 +328,11 @@ const ADMIN_FALLBACK=[];
 let LAST={};let unsubs=[];let syncing=false;
 const J=o=>JSON.stringify(o);
 const clean=o=>JSON.parse(J(o));
-function docsOf(){const D={};const adm=U.isAdmin;
+function docsOf(){const D={};const adm=U.isAdmin&&!U.viewer;
   if(adm){
     S.people.forEach(p=>{D["people/"+p.id]=clean(p);D["roster/"+p.id]={name:p.name}});
     D["meta/config"]=clean({hours:S.hours,certs:S.certs,published:S.published,fixedDone:S.fixedDone,khAlert:S.khAlert||{},khList:S.khList||[]});
-    if(S.adminEmails&&S.adminEmails.length)D["meta/admins"]={emails:S.adminEmails};
+    if(S.adminEmails&&S.adminEmails.length)D["meta/admins"]={emails:S.adminEmails,viewers:S.viewerEmails||[]};
     const byM={};Object.entries(S.days).forEach(([d,c])=>{(byM[mkey(d)]=byM[mkey(d)]||{})[d]=c});Object.entries(byM).forEach(([m,v])=>D["days/"+m]=clean({d:v}));
     S.feed.forEach(f=>D["feed/"+f.id]=clean(f));
   }else if(U.pid){const p=P(U.pid);if(p)D["people/"+p.id]=clean(p)}
@@ -342,16 +342,16 @@ function docsOf(){const D={};const adm=U.isAdmin;
   Object.entries(S.inbox).forEach(([pid,arr])=>arr.forEach(i=>D[`inbox/${pid}/items/${i.id}`]=clean(i)));
   return D}
 const SELF_FIELDS=["ct","kh","tasks","yd"];
-async function sync(){if(!U.ready||!U.user)return;const D=docsOf();const ops=[];
+async function sync(){if(!U.ready||!U.user)return;if(U.viewer&&U.mode==="admin")return;const ADM=U.isAdmin&&!U.viewer;const D=docsOf();const ops=[];
   for(const [path,data] of Object.entries(D)){const s=J(data);if(LAST[path]===s)continue;const prev=LAST[path]?JSON.parse(LAST[path]):null;LAST[path]=s;
-    if(U.isAdmin){ops.push(FB.setDoc(FB.doc(FB.db,path),data));continue}
+    if(ADM){ops.push(FB.setDoc(FB.doc(FB.db,path),data));continue}
     const col=path.split("/")[0];
     if(col==="people"){const up={};SELF_FIELDS.forEach(k=>{if(J(data[k])!==J(prev&&prev[k]))up[k]=data[k]??null});if(Object.keys(up).length)ops.push(FB.updateDoc(FB.doc(FB.db,path),up))}
     else if((col==="reqs"||col==="feed")&&!prev)ops.push(FB.setDoc(FB.doc(FB.db,path),data));
     else if(col==="sims"&&prev&&J(prev.regs)!==J(data.regs))ops.push(FB.updateDoc(FB.doc(FB.db,path),{regs:data.regs}));
     else if(col==="inbox"&&prev)ops.push(FB.updateDoc(FB.doc(FB.db,path),{read:!!data.read}));
   }
-  if(U.isAdmin)for(const path of Object.keys(LAST)){if(!(path in D)&&!path.startsWith("inbox/")&&!path.startsWith("claims/")){delete LAST[path];ops.push(FB.deleteDoc(FB.doc(FB.db,path)))}}
+  if(ADM)for(const path of Object.keys(LAST)){if(!(path in D)&&!path.startsWith("inbox/")&&!path.startsWith("claims/")){delete LAST[path];ops.push(FB.deleteDoc(FB.doc(FB.db,path)))}}
   if(ops.length){try{await Promise.all(ops)}catch(e){console.error(e);toast("שמירה נכשלה. בדקו את החיבור ונסו שוב.")}}
 }
 const mark=(path,data)=>{LAST[path]=J(data)};
@@ -368,8 +368,8 @@ function subscribe(){unsubs.forEach(f=>f());unsubs=[];const db=FB.db;
     listen(FB.collection(db,"people"),snap=>{const arr=[];snap.forEach(d=>{const v=d.data();arr.push(v);mark("people/"+d.id,v);mark("roster/"+d.id,{name:v.name})});S.people=arr.sort((a,b)=>(a.order??0)-(b.order??0));U.peopleLoaded=true;if(U.user)U.pid=(S.people.find(p=>p.uid===U.user.uid)||{}).id||U.pid;softRender()});
     listen(FB.collection(db,"reqs"),colSync("reqs",a=>S.reqs=a));
     listen(FB.collection(db,"feed"),snap=>{const arr=[];snap.forEach(d=>{const v=d.data();arr.push(v);mark("feed/"+d.id,v)});S.feed=arr.sort((a,b)=>(b.at||0)-(a.at||0));softRender()});
-    listen(FB.collection(db,"claims"),snap=>{const arr=[];snap.forEach(d=>arr.push({uid:d.id,...d.data()}));S.claims=arr;softRender()});
-    listen(FB.doc(db,"meta/admins"),d=>{if(d.exists()){S.adminEmails=d.data().emails||[];mark("meta/admins",{emails:S.adminEmails})}softRender()});
+    if(!U.viewer)listen(FB.collection(db,"claims"),snap=>{const arr=[];snap.forEach(d=>arr.push({uid:d.id,...d.data()}));S.claims=arr;softRender()});
+    listen(FB.doc(db,"meta/admins"),d=>{if(d.exists()){S.adminEmails=d.data().emails||[];S.viewerEmails=d.data().viewers||[];mark("meta/admins",{emails:S.adminEmails,viewers:S.viewerEmails})}softRender()});
     if(U.pid)listen(FB.collection(db,`inbox/${U.pid}/items`),snap=>{const arr=[];snap.forEach(d=>{const v=d.data();arr.push(v);mark(`inbox/${U.pid}/items/${d.id}`,v)});const mine=S.inbox[U.pid]||[];const ids=new Set(arr.map(x=>x.id));S.inbox[U.pid]=[...arr,...mine.filter(x=>!ids.has(x.id)&&!LAST[`inbox/${U.pid}/items/${x.id}`])].sort((a,b)=>(b.at||0)-(a.at||0));softRender()});
   }else if(U.pid){
     listen(FB.doc(db,"people/"+U.pid),d=>{if(d.exists()){const v=d.data();mark("people/"+U.pid,v);S.people=[v]}U.peopleLoaded=true;softRender()});
@@ -379,7 +379,9 @@ function subscribe(){unsubs.forEach(f=>f());unsubs=[];const db=FB.db;
 }
 async function onUser(user){U.user=user;U.ready=false;LAST={};S.people=[];S.reqs=[];S.feed=[];S.inbox={};S.claims=[];U.pid=null;U.peopleLoaded=false;
   if(!user){unsubs.forEach(f=>f());unsubs=[];U.ready=true;render();return}
-  try{await FB.getDocs(FB.collection(FB.db,"claims"));U.isAdmin=true}catch(e){U.isAdmin=false}
+  U.viewer=false;try{await FB.getDocs(FB.collection(FB.db,"claims"));U.isAdmin=true}catch(e){U.isAdmin=false}
+  if(!U.isAdmin){try{const ad=await FB.getDoc(FB.doc(FB.db,"meta/admins"));const vs=(ad.exists()&&ad.data().viewers)||[];if(vs.includes((user.email||"").toLowerCase())){U.viewer=true;U.isAdmin=true}}catch(e){}}
+  document.body.classList.toggle("viewer",U.viewer);
   U.mode=U.isAdmin?"admin":"res";
   try{const l=await FB.getDoc(FB.doc(FB.db,"links/"+user.uid));if(l.exists())U.pid=l.data().pid}catch(e){}
   if(!U.pid&&!U.isAdmin){try{const c=await FB.getDoc(FB.doc(FB.db,"claims/"+user.uid));U.claim=c.exists()?c.data():null}catch(e){U.claim=null}
@@ -449,6 +451,12 @@ function monthSheet(wb,k){
     r+=5;d.setDate(d.getDate()+7)}
 }
 
+const VOK=["prev","next","close","cf","smode","sf","xlsx","xper","logout","glogin","reloadme"];
+function lockView(){if(!U.viewer||U.mode!=="admin")return;document.querySelectorAll("#app input,#app select,#app textarea,#sheet input,#sheet select,#sheet textarea").forEach(e=>{if(e.id!=="q"&&!e.disabled)e.disabled=true});
+  document.querySelectorAll("#app button[data-a],#sheet button[data-a]").forEach(b=>{if(!VOK.includes(b.dataset.a)&&!b.disabled)b.disabled=true});
+  document.querySelectorAll("#app .wab,#sheet .wab").forEach(e=>e.hidden=true)}
+new MutationObserver(()=>lockView()).observe(document.body,{childList:true,subtree:true});
+
 /* sheet */
 function open(h){$("#sheet").innerHTML=h;$("#sheet").classList.add("on");$("#bg").classList.add("on")}
 function close(){$("#sheet").classList.remove("on");$("#bg").classList.remove("on");render()}
@@ -464,7 +472,7 @@ document.addEventListener("change",e=>{const t=e.target;const a=t.dataset.a;
   if(a==="yd"||a==="ye"||a==="bd"){P(t.dataset.p)[a]=t.value;reopen()}
   if(a==="lastb"){P(t.dataset.p).lastBefore=t.value;reopen()}
   if(t.dataset.an){const r=S.reqs.find(x=>x.id===t.dataset.an);if(r){const v=t.value.trim().slice(0,120);if(v)r.an=v;else delete r.an;yrpSync();reopen()}}
-  if(t.dataset.rh){const[id,i]=t.dataset.rh.split("|");const r=S.reqs.find(x=>x.id===id);if(r&&t.value){const h=[...rh(r)];h[+i]=t.value;const d=hrs(r.date,r.shift);if(h[0]===d[0]&&h[1]===d[1])delete r.hrs;else r.hrs=h;reopen()}}
+  if(t.dataset.rh){const[id,i]=t.dataset.rh.split("|");const r=S.reqs.find(x=>x.id===id);if(r&&t.value){const h=[...rh(r)];h[+i]=t.value;const d=hrs(r.date,r.shift);if(h[0]===d[0]&&h[1]===d[1])delete r.hrs;else r.hrs=h;if(r.approved)feed(`ליה שינתה שעות ל${P(r.pid).name} ב-${nice(r.date)} · ${SH[r.shift]}: ${rh(r)[0]}–${rh(r)[1]}`,"שינוי שיבוץ");reopen()}}
   if(t.dataset.hd){const[d,sh,i]=t.dataset.hd.split("|");const c=cfg(d);c.hrs[sh]=c.hrs[sh]||[...hrs(d,sh)];c.hrs[sh][+i]=t.value;reopen()}
 });
 document.addEventListener("click",e=>{const b=e.target.closest("[data-a],[data-d],[data-t],[data-at],[data-f],[data-p]");if(!b||b.tagName==="INPUT")return;
@@ -486,7 +494,8 @@ document.addEventListener("click",e=>{const b=e.target.closest("[data-a],[data-d
   case"xper":exportPeriod(PERIOD(b.dataset.d));break;
   case"khadd":{const m=($("#khm")||{}).value;if(!/^\d{4}-\d\d$/.test(m||""))return toast("צריך לבחור חודש ושנה");S.khList=S.khList||[];if(khMonths().includes(m))return toast(`קו"ח ${mlabel(m)} כבר קיים`);S.khList.push(m);S.khList.sort();toast(`נוסף קו"ח ${mlabel(m)}`);render();break}
   case"khdel":{const m=b.dataset.m;const n=S.people.filter(q=>khRead(q,m)).length;if(!confirm(`למחוק את העמודה של קו"ח ${mlabel(m)}?${n?` יימחקו גם ${n} סימוני קריאה.`:""}`))break;S.khList=(S.khList||[]).filter(x=>x!==m);S.people.forEach(q=>{if(q.kh&&q.kh[m])delete q.kh[m]});render();break}
-  case"simadd":{const x=S.sims.find(s=>s.id===b.dataset.id);const pid=($("#sa-"+x.id)||{}).value;if(!pid)return toast("צריך לבחור מילואימניק");if(x.regs.length>=x.cap&&!confirm(`כל ${x.cap} המקומות במאמן כבר תפוסים. לשבץ בכל זאת?`))break;x.regs.push(pid);notify(pid,`שובצת למאמן ב-${nice(x.date)} (${x.from}–${x.to}).`);toast(`${P(pid).name} שובץ/ה למאמן`);$("#sheet").classList.contains("on")?reopen():render();break}
+  case"simadd":{const x=S.sims.find(s=>s.id===b.dataset.id);const pid=($("#sa-"+x.id)||{}).value;if(!pid)return toast("צריך לבחור מילואימניק");if(x.regs.length>=x.cap&&!confirm(`כל ${x.cap} המקומות במאמן כבר תפוסים. לשבץ בכל זאת?`))break;x.regs.push(pid);feed(`ליה שיבצה את ${P(pid).name} למאמן ב-${nice(x.date)}`,"שינוי שיבוץ");notify(pid,`שובצת למאמן ב-${nice(x.date)} (${x.from}–${x.to}).`);toast(`${P(pid).name} שובץ/ה למאמן`);$("#sheet").classList.contains("on")?reopen():render();break}
+  case"saveview":{if(!S.adminEmails||!S.adminEmails.length)S.adminEmails=[U.user.email.toLowerCase()];S.viewerEmails=[...new Set($("#view-emails").value.split(/[\s,]+/).map(x=>x.trim().toLowerCase()).filter(x=>/@/.test(x)))];toast("רשימת הצופים נשמרה");render();break}
   case"glogin":FB.signIn().catch(e=>{console.error(e);U.loginErr=true;render()});break;
   case"logout":FB.out();break;
   case"reloadme":onUser(U.user);break;
@@ -505,9 +514,9 @@ document.addEventListener("click",e=>{const b=e.target.closest("[data-a],[data-d
   case"need":{const c=cfg(b.dataset.d);const v=b.dataset.v;c.need[b.dataset.sh]=v==="null"?null:+v;reopen();break}
   case"note":{cfg(b.dataset.d).note=$("#dn").value.trim();reopen();break}
   case"noteweek":{const d=b.dataset.d;const st=add(d,-pd(d).getDay());const v=$("#dn").value.trim();for(let i=0;i<7;i++)cfg(add(st,i)).note=v;toast("ההערה נשמרה לכל השבוע");reopen();break}
-  case"appr":{const r=S.reqs.find(x=>x.id===b.dataset.id);const q=P(r.pid);r.approved=!r.approved;r.ret=r.approved&&q.notCurrent;
+  case"appr":{const r=S.reqs.find(x=>x.id===b.dataset.id);const q=P(r.pid);r.approved=!r.approved;r.ret=r.approved&&q.notCurrent;feed(`${r.approved?"ליה אישרה":"ליה ביטלה"} את ${q.name} ב-${nice(r.date)} · ${SH[r.shift]}`,"שינוי שיבוץ");
     if(S.published[mkey(r.date)]||r.late){r.vis=true;notify(q.id,`עדכון שיבוץ: ${nice(r.date)} · ${SH[r.shift]} ${r.approved?"אושר ✓":"בוטל"}`)}reopen();break}
-  case"addp":{const id=$("#add-"+b.dataset.sh).value;if(!id)return;const q=P(id);const d=b.dataset.d;S.reqs.push({id:uid(),pid:id,date:d,shift:b.dataset.sh,note:"שובץ ידנית",approved:true,ret:q.notCurrent,vis:!!S.published[mkey(d)],ts:now()});
+  case"addp":{const id=$("#add-"+b.dataset.sh).value;if(!id)return;const q=P(id);const d=b.dataset.d;S.reqs.push({id:uid(),pid:id,date:d,shift:b.dataset.sh,note:"שובץ ידנית",approved:true,ret:q.notCurrent,vis:!!S.published[mkey(d)],ts:now()});feed(`ליה שיבצה את ${q.name} ל-${nice(d)} · ${SH[b.dataset.sh]}`,"שינוי שיבוץ");
     if(S.published[mkey(d)])notify(id,`שובצת ל-${nice(d)} · ${SH[b.dataset.sh]}`);reopen();break}
   case"publish":{S.published[k]=now();const ids=new Set();S.reqs.forEach(r=>{if(mkey(r.date)===k){r.vis=true;ids.add(r.pid)}});ids.forEach(id=>notify(id,`עודכן איוש מילואים לחודש ${mlabel(k)}. בלוח שלך אפשר לראות לאילו משמרות שובצת.`));toast("השיבוץ פורסם");render();break}
   case"copyprev":{if(!U.mi)return toast("אין חודש קודם בלוח");const pk=months[U.mi-1];const[y,m]=k.split("-").map(Number);const n=new Date(y,m,0).getDate();
@@ -536,7 +545,7 @@ document.addEventListener("click",e=>{const b=e.target.closest("[data-a],[data-d
   case"cert3":{P(b.dataset.p).certs[b.dataset.c]=+b.dataset.v;reopen();break}
   case"addsim":{const d=$("#sd").dataset.v;if(!d)return toast("צריך לבחור תאריך");S.sims.push({id:uid(),date:d,from:$("#sf").value,to:$("#st").value,cap:Math.max(1,+$("#sc").value||1),regs:[]});toast("תאריך המאמן נפתח");render();break}
   case"simdel":{S.sims=S.sims.filter(x=>x.id!==b.dataset.id);render();break}
-  case"simrm":{const x=S.sims.find(s=>s.id===b.dataset.id);x.regs=x.regs.filter(i=>i!==b.dataset.p2);notify(b.dataset.p2,`ההרשמה שלך למאמן ב-${nice(x.date)} בוטלה.`);$("#sheet").classList.contains("on")?reopen():render();break}
+  case"simrm":{const x=S.sims.find(s=>s.id===b.dataset.id);x.regs=x.regs.filter(i=>i!==b.dataset.p2);feed(`ליה ביטלה את ${P(b.dataset.p2).name} במאמן ב-${nice(x.date)}`,"שינוי שיבוץ");notify(b.dataset.p2,`ההרשמה שלך למאמן ב-${nice(x.date)} בוטלה.`);$("#sheet").classList.contains("on")?reopen():render();break}
   case"setper":{S.simPeriod={from:$("#pf").value,to:$("#pt").value};toast("התקופה נשמרה");render();break}
   case"simremind":{const per=curPer();const did=new Set(S.sims.filter(x=>x.date>=per.from&&x.date<=per.to).flatMap(x=>x.regs));let n=0;S.people.forEach(q=>{if(!did.has(q.id)){n++;notify(q.id,"תזכורת: עוד לא קבעת יום מאמן לתקופה הנוכחית. בלוח שלך מסומנים התאריכים הפנויים ✈.")}});toast(`נשלחה תזכורת ל-${n} אנשים`);break}
   case"saveadm":{const L=$("#adm-emails").value.split(/[\s,]+/).map(x=>x.trim().toLowerCase()).filter(x=>/@/.test(x));if(!L.includes((U.user.email||"").toLowerCase()))L.push(U.user.email.toLowerCase());S.adminEmails=[...new Set(L)];toast("נשמר");render();break}
