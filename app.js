@@ -1,4 +1,4 @@
-import * as FB from "./fb.js?v=1798649604";
+import * as FB from "./fb.js?v=1798649658";
 {
 const CERTS=["הסעה","תיאומים","מס' 2","דרג א'","דרג ב'","הקפה","גישה","דרג ג'","ACC"];
 const MN=["ינואר","פברואר","מרץ","אפריל","מאי","יוני","יולי","אוגוסט","ספטמבר","אוקטובר","נובמבר","דצמבר"];
@@ -60,11 +60,11 @@ const yYears=p=>isTz(p)?1:!p.bd||!p.yd?null:(a=>a<=35?3:a<=50?2:1)(ageAt(p.bd,p.
 const yexp=p=>{if(!p.yd)return "";const n=yYears(p);if(n==null)return p.ye||"";return add(p.yd,0).replace(/^\d{4}/,y=>String(+y+n))};
 function stats(p,from,to){const DS=new Set();let d=0,n=0,we=0;S.reqs.forEach(r=>{if(r.pid===p.id&&r.approved&&r.date>=from&&r.date<=to){DS.add(r.date);if(r.shift==="night"){n++;DS.add(add(r.date,1))}const w=pd(r.date).getDay();if(w===5||w===6||(S.days[r.date]&&S.days[r.date].tc))we++}});S.sims.forEach(x=>{if(x.regs.includes(p.id)&&x.date>=from&&x.date<=to)DS.add(x.date)});d=udays(S.reqs.filter(r=>r.pid===p.id&&r.approved&&r.date>=from&&r.date<=to),S.sims.filter(x=>x.regs.includes(p.id)&&x.date>=from&&x.date<=to),p.id);return{d,n,we}}
 const TASKS=[{id:"exam",t:"מבחן עיוני – בקיאות בהוראות ונהלים",per:"p"},{id:"theory",t:"יום עיון (הדרכות תקופתיות חובה)",per:"y"},{id:"winter",t:"יום הכנה לחורף + מבחן עיוני (יולי עד 10.10)",per:"y"},{id:"fire",t:'חתימה על טופס "חריג קריאה"',per:"y"}];
-function reqList(p){const P0=curPer(),y=months[U.mi].slice(0,4);const sp=stats(p,P0.from,P0.to),sy=stats(p,y+"-01-01",y+"-12-31");const ys=ystat(p);const L=[];
+function reqList(p){const P0=curPer(),y=months[U.mi].slice(0,4);const sp=stats(p,P0.from,P0.to),sy=stats(p,y+"-01-01",y+"-12-31");const ys=ystat(p);const L=[];const simP=S.sims.filter(x=>x.regs.includes(p.id)&&x.date>=P0.from&&x.date<=P0.to).length;const simL={t:`לפחות יום מאמן אחד בתקופה (${simP}/1)`,s:simP>=1?"ok":"pend"};
   L.push({t:"עד 3 חודשים בין ימי מילואים",s:p.notCurrent?"bad":lastDay(p)?"ok":"na"});
   L.push({t:'ירפ"א בתוקף',s:ys.c==="g"?"ok":ys.c==="r"?"bad":"na"});
-  if(isTz(p)){L.push({t:`לפחות 25 ימים בתקופה (${sp.d}/25)`,s:sp.d>=25?"ok":"pend"});L.push({t:`לפחות 2 לילות בתקופה (${sp.n}/2)`,s:sp.n>=2?"ok":"pend"});L.push({t:`לפחות 2 משמרות סופ"ש / חג בתקופה (${sp.we}/2)`,s:sp.we>=2?"ok":"pend"})}
-  else{L.push({t:`לפחות 12 ימי מילואים ב-${y} (${sy.d}/12)`,s:sy.d>=12?"ok":"pend"});L.push({t:`לפחות 2 לילות בתקופה (${sp.n}/2)`,s:sp.n>=2?"ok":"pend"});
+  if(isTz(p)){L.push({t:`לפחות 25 ימים בתקופה (${sp.d}/25)`,s:sp.d>=25?"ok":"pend"});L.push({t:`לפחות 2 לילות בתקופה (${sp.n}/2)`,s:sp.n>=2?"ok":"pend"});L.push({t:`לפחות 2 משמרות סופ"ש / חג בתקופה (${sp.we}/2)`,s:sp.we>=2?"ok":"pend"});L.push(simL)}
+  else{L.push({t:`לפחות 12 ימי מילואים ב-${y} (${sy.d}/12)`,s:sy.d>=12?"ok":"pend"});L.push({t:`לפחות 2 לילות בתקופה (${sp.n}/2)`,s:sp.n>=2?"ok":"pend"});L.push(simL);
     TASKS.forEach(t=>{const k=t.id+"|"+(t.per==="p"?P0.k:y);L.push({t:t.t+(t.per==="p"?" (פעם בתקופה)":" (פעם בשנה)"),s:(p.tasks||{})[k]?"ok":"pend",task:k})})}
   return L}
 const reqHTML=p=>`<div class="muted">תקופה: ${curPer().lbl}</div><div class="rq">${reqList(p).map(r=>`<div class="rqi rq-${r.s}"><span class="ic">${{ok:"✓",bad:"✗",pend:"⏳",na:"?"}[r.s]}</span><span class="grow">${esc(r.t)}</span>${r.task?`<button class="${r.s==="ok"?"":"ghost"}" style="min-height:34px" data-a="task" data-p="${p.id}" data-k="${r.task}">${r.s==="ok"?"✓ בוצע":"סימון"}</button>`:""}</div>`).join("")}</div>`;
