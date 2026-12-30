@@ -1,4 +1,4 @@
-import * as FB from "./fb.js?v=1798639513";
+import * as FB from "./fb.js?v=1798640023";
 {
 const CERTS=["הסעה","תיאומים","מס' 2","דרג א'","דרג ב'","הקפה","גישה","דרג ג'","ACC"];
 const MN=["ינואר","פברואר","מרץ","אפריל","מאי","יוני","יולי","אוגוסט","ספטמבר","אוקטובר","נובמבר","דצמבר"];
@@ -207,7 +207,7 @@ function admHome(){const un=S.feed.filter(f=>!f.read).length;const tabs=[["board
     <div><b>מאמן:</b> 12.1 מאמן 08:00-16:00 3 מקומות</div>
     <div><b>אילוץ מגדל / חג:</b> 22.4 חג פסח &nbsp;או&nbsp; 3.2 אילוץ מגדל: ביקור</div>
     <div>אפשר כמה שורות בבת אחת, וכמה בקשות באותה שורה מופרדות בפסיק.</div></div></details></div>
-    <div class="muted">בכל יום: מספר המאושרים מתוך התקן. ראשי תיבות שקופים = בקשה שעוד לא אושרה. ★ = חזרה לכשירות.</div></div>`+grid(admCell)+(S.published[k]?"":waBlock("וואטסאפ אישי למי שלא הגיש",S.people.filter(q=>!S.reqs.some(r=>r.pid===q.id&&!r.fixed&&mkey(r.date)===k)).map(q=>[q,M.submit(q,k)])))}
+    <div class="muted">בכל יום: מספר המאושרים מתוך התקן. שמות שקופים = בקשה שעוד לא אושרה. ★ = חזרה לכשירות.</div></div>`+grid(admCell)+(S.published[k]?"":waBlock("וואטסאפ אישי למי שלא הגיש",S.people.filter(q=>!S.reqs.some(r=>r.pid===q.id&&!r.fixed&&mkey(r.date)===k)).map(q=>[q,M.submit(q,k)])))}
   if(U.atab==="staff")body=`<div class="top"><h2>המילואימניקים</h2><span class="muted">${S.people.length} אנשים</span></div>${(S.claims||[]).length?`<div class="card" style="display:grid;gap:8px;margin-bottom:12px;border-color:var(--acc)"><b>בקשות חיבור חשבון (${S.claims.length})</b>${S.claims.map(c=>`<div class="item"><span class="grow"><b>${esc(c.name)}</b><div class="muted" dir="ltr" style="text-align:start">${esc(c.email)}</div></span><button data-a="approve" data-u="${esc(c.uid)}">אישור</button><button class="ghost" data-a="reject" data-u="${esc(c.uid)}">דחייה</button></div>`).join("")}</div>`:""}${S.people.length?"":'<div class="banner b">עוד אין מילואימניקים. אפשר לייבא את הרשימה בהגדרות.</div>'}
     <div class="card" style="display:grid;gap:8px;margin-bottom:12px"><b>הוספת מילואימניק חדש</b><div class="row"><input id="np" placeholder="שם פרטי ושם משפחה" style="flex:2;min-width:180px"><select id="ns" style="flex:1;min-width:120px">${["מילואים","צו 8",'הצ"ח'].map(v=>`<option>${esc(v)}</option>`).join("")}</select><button data-a="addperson">הוספה</button></div><span class="muted">הצבע וראשי התיבות נקבעים אוטומטית. את ההסמכות ואת תאריך המשמרת האחרונה מעדכנים אחר כך בכרטיס האישי.</span></div><div class="grid2">${S.people.slice().sort((a,b)=>a.name.localeCompare(b.name,"he")).map(p=>`<button class="item" style="color:var(--ink);font-weight:400;text-align:start" data-p="${p.id}" data-name="${esc(p.name)}"><span class="ini" style="background:${p.color}">${esc(p.ini)}</span><span class="grow">${esc(p.name)}</span><span class="tag ${p.status==="צו 8"?"t8":""}">${esc(p.status)}</span></button>`).join("")}</div>`;
   if(U.atab==="certs"){const cl=["cs0","cs1","cs2"],tt=["לא מוסמך","מוסמך וכשיר","מוסמך, לא כשיר"];
@@ -238,7 +238,7 @@ function admHome(){const un=S.feed.filter(f=>!f.read).length;const tabs=[["board
 function var_(n){return `var(--${n})`}
 function admCell(s,c){let h=c.tc?`<span class="pill p-tc">🚩 ${esc(c.tc)}</span>`:"";if(c.blocked)return h+'<span class="pill p-na">חסום</span>';
   ["day","night"].forEach(sh=>{const R=S.reqs.filter(r=>r.date===s&&r.shift===sh);const ok=R.filter(r=>r.approved).length;const need=c.need?c.need[sh]:null;
-    if(need===0&&!R.length)return;h+=`<span class="cnt ${need!=null&&ok>=need?"full":need!=null&&ok<need?"short":""}">${sh==="day"?"☀":"☾"} ${ok}/${need??"–"}</span><span class="dots">${R.map(r=>{const p=P(r.pid);return `<span class="ini ${r.approved?"":"pend"}" style="background:${p.color}">${r.ret?"★":""}${esc(p.ini)}</span>`}).join("")}</span>`});
+    if(need===0&&!R.length)return;h+=`<span class="cnt ${need!=null&&ok>=need?"full":need!=null&&ok<need?"short":""}">${sh==="day"?"☀":"☾"} ${ok}/${need??"–"}</span><span class="nms">${R.map(r=>{const p=P(r.pid);return `<span class="nmc ${r.approved?"":"pend"}" style="border-color:${p.color}">${r.ret?"★":""}${esc(p.name)}</span>`}).join("")}</span>`});
   simOn(s).forEach(x=>h+=`<span class="pill p-sim">✈ ${x.regs.length}/${x.cap}</span>`);return h}
 function admDay(s){const c=cfg(s);const k=mkey(s);let h=`<button class="x" data-a="close" aria-label="סגירה">✕</button><h3>${nice(s)}.${s.slice(0,4)}</h3>
   <label class="ck"><input type="checkbox" data-a="blk" data-d="${s}" ${c.blocked?"checked":""}> יום חסום (לא צריך אף אחד)</label>
