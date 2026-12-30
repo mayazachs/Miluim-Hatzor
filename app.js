@@ -1,4 +1,4 @@
-import * as FB from "./fb.js?v=1798651502";
+import * as FB from "./fb.js?v=1798651731";
 {
 const CERTS=["הסעה","תיאומים","מס' 2","דרג א'","דרג ב'","הקפה","גישה","דרג ג'","ACC"];
 const MN=["ינואר","פברואר","מרץ","אפריל","מאי","יוני","יולי","אוגוסט","ספטמבר","אוקטובר","נובמבר","דצמבר"];
@@ -148,7 +148,7 @@ function render(){const a=$("#app");
   else if(!U.pid)a.innerHTML=claimView();
   else if(!P(U.pid)){a.innerHTML=loadingView();return}
   else{sync();a.innerHTML=resHome()}
-  applyQ();
+  applyQ();maybeHelp();
 }
 function monthNav(){const k=months[U.mi];return `<div class="top"><h2>${mlabel(k)}</h2><div class="row"><button class="ghost" data-a="prev" ${U.mi?"":"disabled"} aria-label="חודש קודם">→</button><button class="ghost" data-a="next" ${U.mi<months.length-1?"":"disabled"} aria-label="חודש הבא">←</button></div></div>`}
 function grid(cell){const k=months[U.mi];const[y,m]=k.split("-").map(Number);const f=new Date(y,m-1,1).getDay(),n=new Date(y,m,0).getDate();
@@ -174,7 +174,7 @@ function resHome(){const p=P(U.pid);const inbox=S.inbox[p.id]||[];const un=inbox
     body=`<div class="top"><h2>קו"ח</h2></div><p class="muted">אחרי שקראת את הקו"ח של החודש, סמן/י כאן. כדאי לסמן עד סוף החודש.</p><div class="khl">${ms.length?"":'<p class="muted">עוד לא נוספו קו"ח לסימון.</p>'}${ms.map(m=>{const r=(p.kh||{})[m];return `<div class="khi ${r?"done":""}"><span class="grow"><b>קו"ח ${mlabel(m)}</b><div class="muted">${r?`נקרא · סומן ב-${esc(r.ts)}`:"עוד לא סומן"}</div></span><button class="khb ${r?"up":"down"}" data-a="khc" data-p="${p.id}" data-m="${m}" aria-pressed="${!!r}"><span class="pl" aria-hidden="true">${r?"🛫":"🛬"}</span>${r?"קראתי":"סימון קריאה"}</button></div>`}).join("")}</div>`}
   if(U.tab==="inbox"){inbox.forEach(i=>i.read=true);body=`<div class="list">${inbox.length?inbox.map(i=>`<div class="item"><div class="grow">${esc(i.text)}<div class="muted">${esc(i.ts)}</div></div></div>`).join(""):'<p class="muted">אין התראות כרגע.</p>'}</div>`}
   if(U.tab==="msg")body=`<div class="card" style="display:grid;gap:10px"><h3>הודעה לליה</h3><p class="muted">ביטול, שינוי שעות או כל דבר אחר. ההודעה תגיע לליה.</p><textarea id="mt" rows="4" placeholder="כתוב/י כאן"></textarea><button data-a="sendmsg">שליחה</button></div>`;
-  return `<div class="top"><h2>שלום, ${esc(p.name.split(" ")[0])}</h2>${p.status==="צו 8"?'<span class="tag t8">צו 8</span>':""}<button class="ghost" data-a="logout">התנתקות</button></div>${b}<div class="tabs" role="tablist">${tabs.map(([v,t])=>`<button role="tab" data-t="${v}" aria-selected="${U.tab===v}">${t}</button>`).join("")}</div>${body}`}
+  return `<div class="top"><h2>שלום, ${esc(p.name.split(" ")[0])}</h2>${p.status==="צו 8"?'<span class="tag t8">צו 8</span>':""}<span class="row" style="gap:6px"><button class="ghost" data-a="help" aria-label="עזרה">❓ עזרה</button><button class="ghost" data-a="logout">התנתקות</button></span></div>${b}<div class="tabs" role="tablist">${tabs.map(([v,t])=>`<button role="tab" data-t="${v}" aria-selected="${U.tab===v}">${t}</button>`).join("")}</div>${body}`}
 function resCell(p,s,c){let h=c.tc?`<span class="pill p-tc">🚩 ${esc(c.tc)}</span>`:"";if(c.blocked)return h+'<span class="pill p-na">חסום</span>';const pub=S.published[mkey(s)];
   if(U.filter!=="sim")["day","night"].forEach(sh=>{const r=myReq(p.id,s,sh);const need=c.need?c.need[sh]:null;
     if(r){const vis=r.vis;h+=`<button class="pill s-${sh} ${!vis?"p-req":r.approved?"p-ok":"p-no"}" data-a="shift" data-d="${s}" data-sh="${sh}">${SH[sh]}${!vis?" · הוגש":r.approved?" ✓":""}</button>`}
@@ -243,7 +243,7 @@ function admHome(){const un=S.feed.filter(f=>!f.read).length;const tabs=[["board
     <div class="card" style="display:grid;gap:10px;margin-bottom:12px"><h3>שעות ברירת מחדל</h3>${[["day","יום"],["nightWk","לילה באמצע השבוע"],["nightWe","לילה בסוף שבוע (שישי ושבת)"]].map(([k2,t])=>`<div class="grid2"><b>${t}</b><input type="time" data-hf="${k2}" value="${S.hours[k2][0]}"><input type="time" data-ht="${k2}" value="${S.hours[k2][1]}"></div>`).join("")}<button data-a="savehrs">שמירה</button></div>
     <div class="card" style="display:grid;gap:10px;margin-bottom:12px"><h3>רשימת הסמכות</h3><p class="muted">ההסמכות במגדל. אפשר להוסיף הסמכה חדשה.</p><div class="row">${S.certs.map(c=>`<span class="tag">${esc(c)}</span>`).join("")||'<span class="muted">עוד לא נטענו הסמכות</span>'}</div><div class="row"><input id="nc" placeholder="שם הסמכה" style="flex:1"><button class="ghost" data-a="addcert">הוספה</button></div></div>
     <div class="card" style="display:grid;gap:10px;margin-bottom:12px"><h3>גיבוי</h3><p class="muted">הורדת כל הנתונים לקובץ. כדאי לעשות את זה פעם בחודש ולשמור את הקובץ.</p><button class="ghost" data-a="backup">הורדת גיבוי</button></div><div class="card" style="display:grid;gap:10px"><h3>ייבוא נתונים התחלתיים</h3><p class="muted">טעינת רשימת המילואימניקים מקובץ (חד פעמי). אנשים עם אותו מזהה יעודכנו.</p><input type="file" id="impf" accept=".json,application/json"><button class="ghost" data-a="import">ייבוא</button></div>`;
-  return `<div class="top"><h2>שלום, ${esc(a.name)}${U.viewer?' <span class="tag" style="font-size:13px;vertical-align:middle">👁 צפייה בלבד</span>':""}</h2><button class="ghost" data-a="logout">התנתקות</button></div><div class="tabs" role="tablist">${tabs.map(([v,t])=>`<button role="tab" data-at="${v}" aria-selected="${U.atab===v}">${t}</button>`).join("")}</div>${["staff","certs","cur","sum","feed","sim","kh"].includes(U.atab)?`<input id="q" type="search" placeholder="🔎 חיפוש לפי שם" value="${esc(U.q)}" style="margin-bottom:12px" autocomplete="off">`:""}${body}`}
+  return `<div class="top"><h2>שלום, ${esc(a.name)}${U.viewer?' <span class="tag" style="font-size:13px;vertical-align:middle">👁 צפייה בלבד</span>':""}</h2><span class="row" style="gap:6px"><button class="ghost" data-a="help" aria-label="עזרה">❓ עזרה</button><button class="ghost" data-a="logout">התנתקות</button></span></div><div class="tabs" role="tablist">${tabs.map(([v,t])=>`<button role="tab" data-at="${v}" aria-selected="${U.atab===v}">${t}</button>`).join("")}</div>${["staff","certs","cur","sum","feed","sim","kh"].includes(U.atab)?`<input id="q" type="search" placeholder="🔎 חיפוש לפי שם" value="${esc(U.q)}" style="margin-bottom:12px" autocomplete="off">`:""}${body}`}
 function var_(n){return `var(--${n})`}
 function admCell(s,c){let h=c.tc?`<span class="pill p-tc">🚩 ${esc(c.tc)}</span>`:"";if(c.blocked)return h+'<span class="pill p-na">חסום</span>';
   ["day","night"].forEach(sh=>{const R=S.reqs.filter(r=>r.date===s&&r.shift===sh);const ok=R.filter(r=>r.approved).length;const need=c.need?c.need[sh]:null;
@@ -451,11 +451,39 @@ function monthSheet(wb,k){
     r+=5;d.setDate(d.getDate()+7)}
 }
 
-const VOK=["prev","next","close","cf","smode","sf","xlsx","xper","logout","glogin","reloadme"];
+const VOK=["help","helpnav","helpdone","prev","next","close","cf","smode","sf","xlsx","xper","logout","glogin","reloadme"];
 function lockView(){if(!U.viewer||U.mode!=="admin")return;document.querySelectorAll("#app input,#app select,#app textarea,#sheet input,#sheet select,#sheet textarea").forEach(e=>{if(e.id!=="q"&&!e.disabled)e.disabled=true});
   document.querySelectorAll("#app button[data-a],#sheet button[data-a]").forEach(b=>{if(!VOK.includes(b.dataset.a)&&!b.disabled)b.disabled=true});
   document.querySelectorAll("#app .wab,#sheet .wab").forEach(e=>e.hidden=true)}
 new MutationObserver(()=>lockView()).observe(document.body,{childList:true,subtree:true});
+
+/* help */
+const HELP={
+res:[
+["👋 ברוכים הבאים","כאן מגישים בקשות למשמרות מילואים במגדל חצור, נרשמים לימי מאמן ועוקבים אחרי הכשירות שלך. ליה רואה את כל הבקשות, מאשרת ומשבצת."],
+["📅 הגשת בקשה","בלשונית <b>\"הלוח שלי\"</b> לוחצים על תאריך ובוחרים <b>יום</b> או <b>לילה</b>. אפשר לצרף הערה, למשל \"יכול/ה רק עד 20:00\".<br>ההגשה לחודש פתוחה עד שהחודש מתחיל, ומומלץ להגיש עד ה-20 בחודש שלפניו. אחרי ההגשה הבקשה ממתינה לאישור של ליה."],
+["✈ מאמן","תאריכי מאמן מופיעים בלוח עם ✈. לוחצים על התאריך ונרשמים, וההרשמה מאושרת מיד, כל עוד יש מקום פנוי."],
+["✅ שיבוץ ויומן","אחרי שליה מפרסמת את השיבוץ, רואים בלוח על אילו משמרות שובצת, ומקבלים התראה. ב<b>\"האזור האישי\"</b> מופיעים כל ימי המילואים שלך, סיכום הימים ותנאי הכשירות, ומשם אפשר גם להוסיף משמרות ליומן."],
+["📖 קו\"ח, התראות והודעות","בלשונית <b>קו\"ח</b> מסמנים שקראת את הקו\"ח של החודש. ב<b>\"התראות\"</b> מופיעים עדכונים מליה. לביטול או לשינוי משמרת שולחים <b>\"הודעה לליה\"</b>.<br>אפשר לחזור להסבר הזה בכל זמן דרך הכפתור ❓ למעלה."]],
+admin:[
+["👋 ברוכים הבאים לתצוגת המנהל","כאן מנהלים את השיבוץ של המגדל: תקן ושעות, אישור בקשות, מאמן, קו\"ח וכשירות. כל שינוי נשמר מיד ומתעדכן אצל כולם."],
+["📅 לוח שיבוץ","לוחצים על תאריך כדי לפתוח את החלון שלו. שם מגדירים <b>תקן</b> לכל משמרת (\"לא צריך\" חוסם את המשמרת), שעות, הערה ליום וחסימה של היום כולו.<br>ליד כל משובץ אפשר לאשר או לבטל, לשנות לו שעות אישיות ולכתוב הערה. הערה עם המילה <b>ירפ\"א</b> מעדכנת אוטומטית את תאריך הירפ\"א שלו. בתחתית החלון יש <b>שיבוץ ידני</b>.<br>בשורת <b>\"עדכון מהיר בטקסט\"</b> אפשר לכתוב, למשל: \"7.1-15.1 בכל יום תקן 2\"."],
+["📣 פרסום","בקשות ושיבוצים נשארים מוסתרים מהמילואימניקים עד שלוחצים <b>\"פרסום\"</b> לחודש. אחרי הפרסום כולם מקבלים התראה ורואים את השיבוץ שלהם. כל שינוי אחרי הפרסום נשלח למילואימניק כהתראה."],
+["✈ מאמן · 📖 קו\"ח · ✓ כשירות","ב<b>מאמן</b> פותחים תאריכים, ומשבצים או מבטלים אנשים. ב<b>קו\"ח</b> מוסיפים עמודה לכל קו\"ח חדש, לפי חודש ושנה. ב<b>כשירות</b> רואים מי כשיר, מי עומד לצאת מכשירות ומי לא כשיר, ובכל מקום כזה אפשר לשלוח תזכורת בוואטסאפ בלחיצה."],
+["📊 סיכומים ואקסל","ב<b>סיכום חודשי</b> רואים כמה ימים עשה כל אחד, ויש כפתורי ייצוא לאקסל של החודש ושל התקופה. לילה מכסה את התאריך שלו ואת התאריך שאחריו, וכל תאריך נספר פעם אחת."],
+["👥 אנשים והגדרות","בלשונית <b>\"המילואימניקים\"</b> מאשרים חיבור של מי שנכנס בפעם הראשונה ובחר את השם שלו, ופותחים את הכרטיס האישי של כל אחד. ב<b>הגדרות</b> מוסיפים מנהלים וצופים, ומורידים גיבוי פעם בחודש.<br>אפשר לחזור להסבר הזה בכל זמן דרך הכפתור ❓ למעלה."]],
+viewer:[
+["👁 תצוגת צפייה","יש לך הרשאת צפייה בלבד: רואים את כל מה שהמנהלת רואה, אבל אי אפשר לשנות שום דבר. הכפתורים והשדות נעולים."],
+["📅 מה רואים","ב<b>לוח שיבוץ</b> רואים את כל המשובצים, ההערות והשעות, ולחיצה על תאריך פותחת את הפרטים שלו. בלשוניות האחרות מופיעים המילואימניקים, ההסמכות, הקו\"ח, הכשירות, המאמן והסיכומים."],
+["🔔 מעקב אחרי שינויים","כל שינוי שליה עושה נרשם ב<b>לוח ההודעות</b>, למשל \"ליה ביטלה את… ב-12.1\". כך לא צריך לחכות לקובץ אקסל חדש. אפשר גם להוריד אקסל של חודש או של תקופה מ<b>סיכום חודשי</b>.<br>אפשר לחזור להסבר הזה בכל זמן דרך הכפתור ❓ למעלה."]]};
+const helpRole=()=>U.viewer?"viewer":U.isAdmin&&U.mode==="admin"?"admin":U.pid?"res":null;
+const NOHELP=["mayazachs@gmail.com","liaso171@gmail.com"];
+function helpView(role,i){const L=HELP[role];const [t,b]=L[i];return `<button class="x" data-a="close" aria-label="סגירה">✕</button><div class="muted">${i+1} מתוך ${L.length}</div><h3 style="margin:6px 0 10px">${t}</h3><div style="line-height:1.7">${b}</div>
+  <div class="row" style="margin-top:16px;justify-content:space-between">${i>0?`<button class="ghost" data-a="helpnav" data-i="${i-1}">→ הקודם</button>`:"<span></span>"}${i<L.length-1?`<button data-a="helpnav" data-i="${i+1}">הבא ←</button>`:`<button data-a="helpdone">הבנתי 👍</button>`}</div>`}
+function showHelp(i=0){const r=helpRole();if(!r)return;U.helpRole=r;open(helpView(r,i));$("#sheet").dataset.kind="help"}
+function helpKey(){return `help-${U.user&&U.user.uid}-${helpRole()}`}
+function maybeHelp(){if(!U.ready||!U.user||$("#sheet").classList.contains("on"))return;const r=helpRole();if(!r)return;if(NOHELP.includes((U.user.email||"").toLowerCase()))return;
+  try{if(localStorage.getItem(helpKey()))return;localStorage.setItem(helpKey(),"1")}catch(e){return}setTimeout(()=>showHelp(0),400)}
 
 /* sheet */
 function open(h){$("#sheet").innerHTML=h;$("#sheet").classList.add("on");$("#bg").classList.add("on")}
@@ -496,6 +524,9 @@ document.addEventListener("click",e=>{const b=e.target.closest("[data-a],[data-d
   case"khdel":{const m=b.dataset.m;const n=S.people.filter(q=>khRead(q,m)).length;if(!confirm(`למחוק את העמודה של קו"ח ${mlabel(m)}?${n?` יימחקו גם ${n} סימוני קריאה.`:""}`))break;S.khList=(S.khList||[]).filter(x=>x!==m);S.people.forEach(q=>{if(q.kh&&q.kh[m])delete q.kh[m]});render();break}
   case"simadd":{const x=S.sims.find(s=>s.id===b.dataset.id);const pid=($("#sa-"+x.id)||{}).value;if(!pid)return toast("צריך לבחור מילואימניק");if(x.regs.length>=x.cap&&!confirm(`כל ${x.cap} המקומות במאמן כבר תפוסים. לשבץ בכל זאת?`))break;x.regs.push(pid);feed(`ליה שיבצה את ${P(pid).name} למאמן ב-${nice(x.date)}`,"שינוי שיבוץ");notify(pid,`שובצת למאמן ב-${nice(x.date)} (${x.from}–${x.to}).`);toast(`${P(pid).name} שובץ/ה למאמן`);$("#sheet").classList.contains("on")?reopen():render();break}
   case"saveview":{if(!S.adminEmails||!S.adminEmails.length)S.adminEmails=[U.user.email.toLowerCase()];S.viewerEmails=[...new Set($("#view-emails").value.split(/[\s,]+/).map(x=>x.trim().toLowerCase()).filter(x=>/@/.test(x)))];toast("רשימת הצופים נשמרה");render();break}
+  case"help":showHelp(0);break;
+  case"helpnav":open(helpView(U.helpRole,+b.dataset.i));$("#sheet").dataset.kind="help";break;
+  case"helpdone":close();break;
   case"glogin":FB.signIn().catch(e=>{console.error(e);U.loginErr=true;render()});break;
   case"logout":FB.out();break;
   case"reloadme":onUser(U.user);break;
