@@ -1,4 +1,4 @@
-import * as FB from "./fb.js?v=1798640130";
+import * as FB from "./fb.js?v=1798649604";
 {
 const CERTS=["הסעה","תיאומים","מס' 2","דרג א'","דרג ב'","הקפה","גישה","דרג ג'","ACC"];
 const MN=["ינואר","פברואר","מרץ","אפריל","מאי","יוני","יולי","אוגוסט","ספטמבר","אוקטובר","נובמבר","דצמבר"];
@@ -29,8 +29,8 @@ function initials(list){
 let S={people:[],days:{},reqs:[],published:{},fixedDone:{},sims:[],certs:[...CERTS],feed:[],inbox:{},claims:[],khAlert:{},adminEmails:[],hours:{day:["09:00","16:30"],nightWk:["22:30","06:30"],nightWe:["20:30","07:30"]}};
 
 const base=(()=>{const t=new Date();return (t.getFullYear()*12+t.getMonth())<2027*12?2027*12:t.getFullYear()*12+t.getMonth()})();
-const months=[0,1,2,3,4,5,6].map(i=>{const v=base+i;return `${Math.floor(v/12)}-${pad(v%12+1)}`});
-const U={user:null,isAdmin:false,ready:false,peopleLoaded:false,claim:null,roster:[],sf:"",cf:"",q:"",aiMsg:"",mode:"res",pid:null,aid:null,mi:0,filter:"all",tab:"cal",atab:"board"};
+const pstart=Math.max(2027*12,base-(base%12)%6);const months=Array.from({length:base+7-pstart},(_,i)=>{const v=pstart+i;return `${Math.floor(v/12)}-${pad(v%12+1)}`});const CURI=base-pstart;
+const U={user:null,isAdmin:false,ready:false,peopleLoaded:false,claim:null,roster:[],sf:"",cf:"",q:"",aiMsg:"",mode:"res",pid:null,aid:null,mi:CURI,filter:"all",tab:"cal",atab:"board"};
 
 const P=id=>S.people.find(p=>p.id===id);
 const cfg=d=>S.days[d]||(S.days[d]={blocked:false,need:{day:null,night:null},hrs:{day:null,night:null},note:""});
@@ -141,7 +141,7 @@ function render(){const a=$("#app");
   else{sync();a.innerHTML=resHome()}
   applyQ();
 }
-function monthNav(){const k=months[U.mi];return `<div class="top"><h2>${mlabel(k)}</h2><div class="row"><button class="ghost" data-a="prev" ${U.mi?"":"disabled"} aria-label="חודש קודם">→</button><button class="ghost" data-a="next" ${U.mi<6?"":"disabled"} aria-label="חודש הבא">←</button></div></div>`}
+function monthNav(){const k=months[U.mi];return `<div class="top"><h2>${mlabel(k)}</h2><div class="row"><button class="ghost" data-a="prev" ${U.mi?"":"disabled"} aria-label="חודש קודם">→</button><button class="ghost" data-a="next" ${U.mi<months.length-1?"":"disabled"} aria-label="חודש הבא">←</button></div></div>`}
 function grid(cell){const k=months[U.mi];const[y,m]=k.split("-").map(Number);const f=new Date(y,m-1,1).getDay(),n=new Date(y,m,0).getDate();
   let h=DW.map(d=>`<div class="dow">${d}'</div>`).join("")+"<div></div>".repeat(f);
   for(let d=1;d<=n;d++){const s=ds(y,m-1,d);const c=S.days[s]||{};const tg=U.mode==="res"?"div":"button";h+=`<${tg} class="day ${c.blocked?"blk":""} ${s<TODAY?"past":""} ${s===TODAY?"today":""}" ${tg==="button"?`data-d="${s}"`:""}><span class="n">${d}${c.note?`<span title="${esc(c.note)}">📌</span>`:""}</span>${cell(s,c)}</${tg}>`}
@@ -193,7 +193,7 @@ function resDay(s,only){const p=P(U.pid);const c=cfg(s);let h=`<button class="x"
 /* admin */
 function admHome(){const un=S.feed.filter(f=>!f.read).length;const tabs=[["board","לוח שיבוץ"],["staff","המילואימניקים"+((S.claims||[]).length?`<span class="badge">${S.claims.length}</span>`:"")],["certs","הסמכות"],["kh",'קו"ח'],["cur","כשירות"],["sim","מאמן"],["sum","סיכום חודשי"],["feed","לוח הודעות"+(un?`<span class="badge">${un}</span>`:"")],["set","הגדרות"]];
   const a={name:(U.user&&U.user.displayName)||"מנהלת"};let body="";const k=months[U.mi];
-  if(U.atab==="board"){applyFixed(k);const reqN=S.reqs.filter(r=>mkey(r.date)===k).length;
+  if(U.atab==="board"){if(U.mi>=CURI)applyFixed(k);const reqN=S.reqs.filter(r=>mkey(r.date)===k).length;
     body=monthNav()+`<div class="card" style="margin-bottom:12px;display:grid;gap:10px"><div class="row"><div class="grow">${S.published[k]?`✅ השיבוץ פורסם. שינויים מעכשיו ישלחו התראה אישית.`:`הגשה פתוחה עד ${nice(deadline(k))} · ${reqN} בקשות`}</div>
     <button class="ghost" data-a="copyprev">העתקת הגדרות מהחודש הקודם</button><button class="ghost" data-a="xlsx">📊 ייצוא לאקסל</button>${S.published[k]?"":`<button class="ghost" data-a="subremind">תזכורת למי שלא הגיש (${S.people.filter(q=>!S.reqs.some(r=>r.pid===q.id&&!r.fixed&&mkey(r.date)===k)).length})</button>`}${S.published[k]?`<a class="ghost" style="display:inline-grid;place-items:center;min-height:44px;padding:0 16px;border-radius:12px;background:var(--sky2);color:var(--ink);text-decoration:none;font-weight:700" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(`עודכן איוש מילואים לחודש ${mlabel(k)}. היכנסו לאפליקציה "מילואים בחצור" כדי לראות את השיבוץ שלכם.`)}">שליחה בוואטסאפ</a>`:`<button class="warn" data-a="publish">פרסום השיבוץ לחודש</button>`}</div>
     <div style="display:grid;gap:8px;border-top:1px solid var(--line);padding-top:10px"><b>עדכון מהיר בטקסט</b><textarea id="aiT" rows="3" placeholder="לדוגמא: 7.1-15.1 יש הדממת חנוכה, בכל יום תקן 2, בכל לילה 1"></textarea><div class="row"><button data-a="ai">עדכון הלוח</button>${U.aiMsg?`<span class="muted" style="flex:1">${esc(U.aiMsg)}</span>`:""}</div>
@@ -480,7 +480,7 @@ document.addEventListener("click",e=>{const b=e.target.closest("[data-a],[data-d
     toast("ההגדרות הועתקו לפי ימי השבוע");render();break}
   case"status":{P(b.dataset.p).status=b.dataset.v;reopen();break}
   case"recur":{const q=P(b.dataset.p);q.notCurrent=false;q.lastBefore=TODAY;notify(q.id,"הוחזרת לכשירות ✓");reopen();break}
-  case"fixadd":{P(b.dataset.p).fixed.push({dow:+$("#fd").value,sh:$("#fs").value});months.forEach(m=>{if(S.fixedDone[m]&&m>=months[U.mi]){delete S.fixedDone[m]}});applyFixed(months[U.mi]);toast("השיבוץ הקבוע נוסף");reopen();break}
+  case"fixadd":{P(b.dataset.p).fixed.push({dow:+$("#fd").value,sh:$("#fs").value});months.forEach(m=>{if(S.fixedDone[m]&&m>=months[Math.max(U.mi,CURI)]){delete S.fixedDone[m]}});applyFixed(months[Math.max(U.mi,CURI)]);toast("השיבוץ הקבוע נוסף");reopen();break}
   case"fixrm":{P(b.dataset.p).fixed.splice(+b.dataset.i,1);reopen();break}
   case"cyc":{const q=P(b.dataset.p);q.certs[b.dataset.c]=((+q.certs[b.dataset.c]||0)+1)%3;render();break}
   case"addperson":{const nm=$("#np").value.trim().replace(/\s+/g," ");if(nm.split(" ").length<2)return toast("צריך שם פרטי ושם משפחה");if(S.people.some(x=>x.name===nm))return toast("השם הזה כבר קיים");
