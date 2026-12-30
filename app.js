@@ -1,4 +1,4 @@
-import * as FB from "./fb.js?v=1798650630";
+import * as FB from "./fb.js?v=1798650721";
 {
 const CERTS=["הסעה","תיאומים","מס' 2","דרג א'","דרג ב'","הקפה","גישה","דרג ג'","ACC"];
 const MN=["ינואר","פברואר","מרץ","אפריל","מאי","יוני","יולי","אוגוסט","ספטמבר","אוקטובר","נובמבר","דצמבר"];
@@ -96,6 +96,7 @@ function outAlerts(){khAlerts();const y=+TODAY.slice(0,4),m=+TODAY.slice(5,7);co
       if(w.length)out("yr|"+py,`לא עמד/ה בדרישות שנת ${py} (${w.join(", ")})`)}
   })}
 function checkAlerts(){
+  yrpSync();
   S.people.forEach(p=>{if(!p.calToken)p.calToken=calTok()});
   outAlerts();
   S.people.forEach(p=>{const c=cur(p);if(!c.l||p.notCurrent)return;const a=p.alerted[c.l]=p.alerted[c.l]||{};
@@ -130,6 +131,12 @@ const ySoon=p=>{const e=yexp(p);return e&&diff(TODAY,e)<=60?e:""};
 const udays=(reqs,sims,pid)=>{const D=new Set(),inR=new Set(reqs.map(r=>r.date)),prevN=d=>pid&&!inR.has(add(d,-1))&&S.reqs.some(r=>r.pid===pid&&r.approved&&r.shift==="night"&&r.date===add(d,-1));reqs.forEach(r=>{if(r.shift==="night"){D.add(r.date);D.add(add(r.date,1))}else if(!prevN(r.date))D.add(r.date)});sims.forEach(x=>{if(!prevN(x.date))D.add(x.date)});return D.size};
 const perBtn=k=>{const mm=+k.slice(5);if(mm===6||mm===12){const P1=PERIOD(k+"-01");return `<button class="ghost" data-a="xper" data-d="${k}-01">📑 סיכום תקופה ${P1.lbl} לאקסל</button>`}if((mm===1||mm===7)&&U.mi===CURI){const P1=PERIOD(add(k+"-01",-1));return `<button class="ghost" data-a="xper" data-d="${P1.to}">📑 סיכום התקופה הקודמת (${P1.lbl}) לאקסל</button>`}return ""};
 const simAdd=x=>`<div class="row" style="margin-top:6px"><select id="sa-${x.id}" style="flex:1"><option value="">שיבוץ ידני למאמן</option>${S.people.filter(p=>!x.regs.includes(p.id)).slice().sort((a,b)=>a.name.localeCompare(b.name,"he")).map(p=>`<option value="${p.id}">${esc(p.name)}</option>`).join("")}</select><button class="ghost" data-a="simadd" data-id="${x.id}">שיבוץ</button></div>`;
+const YRE=/ירפ["״'׳]?א/;const yReqs=p=>S.reqs.filter(r=>r.pid===p.id&&r.approved&&r.an&&YRE.test(r.an)).map(r=>r.date).sort();
+const yPlanned=p=>yReqs(p).find(d=>d>TODAY);
+function yrpSync(){S.people.forEach(p=>{const L=yReqs(p).filter(d=>d<=TODAY).pop();const A=p.ydAuto;
+  if(A&&p.yd!==A.date){delete p.ydAuto;return yrpSync1(p,L,null)}yrpSync1(p,L,A)})}
+function yrpSync1(p,L,A){if(L){if(A&&A.date===L)return;if(!A&&p.yd&&p.yd>=L)return;const prev=A?A.prev:(p.yd||"");p.yd=L;p.ydAuto={date:L,prev};feed(`עודכן תאריך ירפ"א של ${p.name} ל-${nice(L)}.${L.slice(2,4)} (לפי השיבוץ)`,'ירפ"א')}
+  else if(A){p.yd=A.prev||"";delete p.ydAuto;feed(`תאריך הירפ"א של ${p.name} הוחזר ל-${p.yd?nice(p.yd)+"."+p.yd.slice(2,4):"ללא תאריך"} (הירפ"א הוסר מהשיבוץ)`,'ירפ"א')}}
 /* ---------- views ---------- */
 function setMode(m){U.mode=m;$("#vRes").setAttribute("aria-pressed",m==="res");$("#vAdm").setAttribute("aria-pressed",m==="admin");render()}
 $("#vRes").onclick=()=>setMode("res");$("#vAdm").onclick=()=>setMode("admin");
@@ -194,7 +201,7 @@ function resDay(s,only){const p=P(U.pid);const c=cfg(s);let h=`<button class="x"
 
 /* admin */
 function admHome(){const un=S.feed.filter(f=>!f.read).length;const tabs=[["board","לוח שיבוץ"],["staff","המילואימניקים"+((S.claims||[]).length?`<span class="badge">${S.claims.length}</span>`:"")],["certs","הסמכות"],["kh",'קו"ח'],["cur","כשירות"],["sim","מאמן"],["sum","סיכום חודשי"],["feed","לוח הודעות"+(un?`<span class="badge">${un}</span>`:"")],["set","הגדרות"]];
-  const a={name:(U.user&&U.user.displayName)||"מנהלת"};let body="";const k=months[U.mi];
+  yrpSync();const a={name:(U.user&&U.user.displayName)||"מנהלת"};let body="";const k=months[U.mi];
   if(U.atab==="board"){if(U.mi>=CURI)applyFixed(k);const reqN=S.reqs.filter(r=>mkey(r.date)===k).length;
     body=monthNav()+`<div class="card" style="margin-bottom:12px;display:grid;gap:10px"><div class="row"><div class="grow">${S.published[k]?`✅ השיבוץ פורסם. שינויים מעכשיו ישלחו התראה אישית.`:`הגשה פתוחה עד ${nice(deadline(k))} · ${reqN} בקשות`}</div>
     <button class="ghost" data-a="copyprev">העתקת הגדרות מהחודש הקודם</button><button class="ghost" data-a="xlsx">📊 ייצוא לאקסל</button>${perBtn(k)}${S.published[k]?"":`<button class="ghost" data-a="subremind">תזכורת למי שלא הגיש (${S.people.filter(q=>!S.reqs.some(r=>r.pid===q.id&&!r.fixed&&mkey(r.date)===k)).length})</button>`}${S.published[k]?`<a class="ghost" style="display:inline-grid;place-items:center;min-height:44px;padding:0 16px;border-radius:12px;background:var(--sky2);color:var(--ink);text-decoration:none;font-weight:700" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(`עודכן איוש מילואים לחודש ${mlabel(k)}. היכנסו לאפליקציה "מילואים בחצור" כדי לראות את השיבוץ שלכם.`)}">שליחה בוואטסאפ</a>`:`<button class="warn" data-a="publish">פרסום השיבוץ לחודש</button>`}</div>
@@ -249,7 +256,7 @@ function admDay(s){const c=cfg(s);const k=mkey(s);let h=`<button class="x" data-
   ["day","night"].forEach(sh=>{const R=S.reqs.filter(r=>r.date===s&&r.shift===sh);const h2=hrs(s,sh);
     h+=`<div class="sec"><h4>${hstr(s,sh)}</h4><div class="row"><span>תקן:</span><div class="seg">${[null,0,1,2].map(v=>`<button data-a="need" data-d="${s}" data-sh="${sh}" data-v="${v}" aria-pressed="${c.need[sh]===v}">${v==null?"לא הוגדר":v===0?"לא צריך":v}</button>`).join("")}</div></div>
     <div class="row"><span>שעות ליום הזה:</span><input type="time" style="width:auto" data-hd="${s}|${sh}|0" value="${h2[0]}"><input type="time" style="width:auto" data-hd="${s}|${sh}|1" value="${h2[1]}"></div>
-    ${R.length?R.map(r=>{const p=P(r.pid);return `<div class="who"><span class="ini" style="background:${p.color}">${esc(p.ini)}</span><span class="nm">${esc(p.name)}${r.note?`<br><span class="muted">${esc(r.note)}</span>`:""}<span class="rhrs${r.hrs?" own":""}" title="שעות אישיות למשמרת הזו">⏰ <input type="time" data-rh="${r.id}|0" value="${rh(r)[0]}"> – <input type="time" data-rh="${r.id}|1" value="${rh(r)[1]}">${r.hrs?`<button class="lnk" data-a="rhreset" data-id="${r.id}">שעות רגילות</button>`:""}</span></span>${p.status==="צו 8"?'<span class="tag t8">צו 8</span>':""}${(r.ret||(!r.approved&&p.notCurrent))?'<span class="tag star">★ חזרה לכשירות ★</span>':""}${r.fixed?'<span class="tag">קבוע</span>':""}<button class="${r.approved?"":"ghost"}" data-a="appr" data-id="${r.id}">${r.approved?"✓ מאושר":"אישור"}</button></div>`}).join(""):'<div class="muted">אין בקשות.</div>'}
+    ${R.length?R.map(r=>{const p=P(r.pid);return `<div class="who"><span class="ini" style="background:${p.color}">${esc(p.ini)}</span><span class="nm">${esc(p.name)}${r.note?`<br><span class="muted">${esc(r.note)}</span>`:""}<input class="annote" data-an="${r.id}" value="${esc(r.an||"")}" placeholder="הערה של ליה (למשל: ירפ&quot;א)"><span class="rhrs${r.hrs?" own":""}" title="שעות אישיות למשמרת הזו">⏰ <input type="time" data-rh="${r.id}|0" value="${rh(r)[0]}"> – <input type="time" data-rh="${r.id}|1" value="${rh(r)[1]}">${r.hrs?`<button class="lnk" data-a="rhreset" data-id="${r.id}">שעות רגילות</button>`:""}</span></span>${p.status==="צו 8"?'<span class="tag t8">צו 8</span>':""}${(r.ret||(!r.approved&&p.notCurrent))?'<span class="tag star">★ חזרה לכשירות ★</span>':""}${r.fixed?'<span class="tag">קבוע</span>':""}<button class="${r.approved?"":"ghost"}" data-a="appr" data-id="${r.id}">${r.approved?"✓ מאושר":"אישור"}</button></div>`}).join(""):'<div class="muted">אין בקשות.</div>'}
     <div class="row"><select id="add-${sh}" style="flex:1"><option value="">שיבוץ ידני של מישהו נוסף</option>${S.people.filter(p=>!R.some(r=>r.pid===p.id)).map(p=>`<option value="${p.id}">${esc(p.name)}</option>`).join("")}</select><button class="ghost" data-a="addp" data-d="${s}" data-sh="${sh}">שיבוץ</button></div></div>`});
   simOn(s).forEach(x=>h+=`<div class="sec"><h4>✈ מאמן (${esc(x.from)}–${esc(x.to)})</h4><div class="row">${x.regs.map(id=>`<span class="tag">${esc(P(id).name)} <button class="ghost" style="min-height:28px;padding:0 6px" data-a="simrm" data-id="${x.id}" data-p2="${id}" aria-label="ביטול">✕</button></span>`).join("")||'<span class="muted">אין נרשמים</span>'} · ${x.regs.length}/${x.cap}</div>${simAdd(x)}</div>`);
   return h}
@@ -261,7 +268,7 @@ function card(id){const p=P(id);const c=cur(p);const k=months[U.mi];const n=uday
   <div class="sec"><h4>כשירות</h4><div class="banner ${c.c==="r"?"r":c.c==="o"?"o":"b"}" style="margin:0">${esc(c.t)}${c.l?` · משמרת אחרונה: ${nice(c.l)}`:""}</div>${c.why?`<div class="why"><b>למה לא כשיר/ה:</b>${c.why.map(w=>`<div>• ${esc(w)}</div>`).join("")}</div>`:""}${p.notCurrent?`<button data-a="recur" data-p="${id}">החזרה לכשיר/ה</button>`:""}${c.c==="o"?`<div class="row">${waBtn(p,M.soon(p,c.exp),"💬 תזכורת בוואטסאפ")}</div>`:p.notCurrent?`<div class="row">${waBtn(p,M.out(p),"💬 הודעה בוואטסאפ")}</div>`:""}
   ${reqHTML(p)}
   <label>תאריך המשמרת האחרונה לפני המערכת${dpick("lb-"+id,p.lastBefore,2023,(+TODAY.slice(0,4))+1,`data-a="lastb" data-p="${id}"`)}</label></div>
-  <div class="sec"><h4>ירפ"א</h4>${ySoon(p)?`<div class="row">${waBtn(p,M.yarpa(p,ySoon(p)),"💬 תזכורת ירפ\"א בוואטסאפ")}</div>`:""}${(()=>{const y=ystat(p);return `<div class="banner ${y.c==="r"?"r":y.c==="g"?"b":""}" style="margin:0;${y.c==="n"?"background:var(--grey)":""}">${esc(y.t)}</div>`})()}<div class="grid2"><label>תאריך ירפ"א אחרון${dpick("yd-"+id,p.yd||"",2015,(+TODAY.slice(0,4))+1,`data-a="yd" data-p="${id}"`)}</label><label>תאריך לידה${dpick("bd-"+id,p.bd||"",1955,(+TODAY.slice(0,4))-16,`data-a="bd" data-p="${id}"`)}</label></div><div class="muted">התוקף מחושב אוטומטית: ${isTz(p)?'הצ"ח – פעם בשנה':p.bd?`גיל ${ageAt(p.bd,p.yd||TODAY)} בבדיקה – ${({3:"פעם ב-3 שנים",2:"פעם בשנתיים",1:"פעם בשנה"})[yYears(p)||(a=>a<=35?3:a<=50?2:1)(ageAt(p.bd,TODAY))]}`:"צריך תאריך לידה"}.</div></div>
+  <div class="sec"><h4>ירפ"א</h4>${yPlanned(p)?`<div class="banner b" style="margin:0 0 6px">📅 ירפ"א מתוכנן ל-${nice(yPlanned(p))} (לפי השיבוץ). התאריך יתעדכן אוטומטית ביום הזה.</div>`:""}${p.ydAuto?'<div class="muted" style="margin-bottom:6px">תאריך הירפ"א עודכן אוטומטית לפי הערה בשיבוץ.</div>':""}${ySoon(p)?`<div class="row">${waBtn(p,M.yarpa(p,ySoon(p)),"💬 תזכורת ירפ\"א בוואטסאפ")}</div>`:""}${(()=>{const y=ystat(p);return `<div class="banner ${y.c==="r"?"r":y.c==="g"?"b":""}" style="margin:0;${y.c==="n"?"background:var(--grey)":""}">${esc(y.t)}</div>`})()}<div class="grid2"><label>תאריך ירפ"א אחרון${dpick("yd-"+id,p.yd||"",2015,(+TODAY.slice(0,4))+1,`data-a="yd" data-p="${id}"`)}</label><label>תאריך לידה${dpick("bd-"+id,p.bd||"",1955,(+TODAY.slice(0,4))-16,`data-a="bd" data-p="${id}"`)}</label></div><div class="muted">התוקף מחושב אוטומטית: ${isTz(p)?'הצ"ח – פעם בשנה':p.bd?`גיל ${ageAt(p.bd,p.yd||TODAY)} בבדיקה – ${({3:"פעם ב-3 שנים",2:"פעם בשנתיים",1:"פעם בשנה"})[yYears(p)||(a=>a<=35?3:a<=50?2:1)(ageAt(p.bd,TODAY))]}`:"צריך תאריך לידה"}.</div></div>
   <div class="sec"><h4>הסמכות</h4>${S.certs.map(cc=>{const v=+p.certs[cc]||0;return `<div class="row"><b style="width:6.5em">${esc(cc)}</b><div class="seg">${[[0,"לא מוסמך"],[1,"מוסמך וכשיר"],[2,"מוסמך, לא כשיר"]].map(([k2,t])=>`<button class="cs${k2}" data-a="cert3" data-p="${id}" data-c="${esc(cc)}" data-v="${k2}" aria-pressed="${v===k2}">${t}</button>`).join("")}</div></div>`}).join("")}</div>
   <div class="sec"><h4>שיבוץ קבוע (לא חובה)</h4><div class="muted">משמרת קבועה נכנסת כמאושרת בכל חודש חדש, וכל תאריך אפשר לשנות ידנית.</div>${p.fixed.map((f,i)=>`<div class="row"><span class="tag">כל יום ${DW[f.dow]}' · ${SH[f.sh]}</span><button class="ghost" style="min-height:32px" data-a="fixrm" data-p="${id}" data-i="${i}">הסרה</button></div>`).join("")}
   <div class="row"><select id="fd" style="width:auto">${DW.map((d,i)=>`<option value="${i}">יום ${d}'</option>`).join("")}</select><select id="fs" style="width:auto"><option value="day">יום</option><option value="night">לילה</option></select><button class="ghost" data-a="fixadd" data-p="${id}">הוספה</button></div></div>
@@ -434,7 +441,7 @@ function monthSheet(wb,k){
         dates.forEach((s,i)=>{const cell=row.getCell(4+i);const cf=S.days[s]||{};const pub=!!S.published[mkey(s)];
           if(cf.blocked){cell.value="חסום";st(cell,{fill:C.blk});return}
           const R=S.reqs.filter(q=>q.date===s&&q.shift===sh&&P(q.pid)&&((P(q.pid).status==="צו 8")===is8));
-          const items=R.map(q=>{const ok=q.approved;const no=!q.approved&&(q.vis||pub);const h=cf.hrs&&cf.hrs[sh];return{ok,txt:NM[q.pid]+(q.hrs?` ${q.hrs[0]}–${q.hrs[1]}`:"")+(q.note&&!["שובץ ידנית","שובץ ידני","שיבוץ קבוע"].includes(q.note)?` (${q.note})`:"")+(no?" ✗":"")}});
+          const items=R.map(q=>{const ok=q.approved;const no=!q.approved&&(q.vis||pub);const h=cf.hrs&&cf.hrs[sh];return{ok,txt:NM[q.pid]+(q.hrs?` ${q.hrs[0]}–${q.hrs[1]}`:"")+(q.an?` [${q.an}]`:"")+(q.note&&!["שובץ ידנית","שובץ ידני","שיבוץ קבוע"].includes(q.note)?` (${q.note})`:"")+(no?" ✗":"")}});
           if(sh==="day")S.sims.filter(x=>x.date===s).forEach(x=>x.regs.forEach(pid=>{const p=P(pid);if(p&&((p.status==="צו 8")===is8))items.push({ok:true,txt:NM[pid]+" במאמן"})}));
           const hrs=cf.hrs&&cf.hrs[sh];cell.value=(hrs&&items.length?`(${hrs[0]}–${hrs[1]})\n`:"")+items.map(x=>x.txt).join("\n");
           const f=!items.length?(is8?C.t8:C.white):items.every(x=>x.ok)?C.ok:C.pend;st(cell,{fill:f})});
@@ -456,6 +463,7 @@ document.addEventListener("change",e=>{const t=e.target;const a=t.dataset.a;
   if(a==="cert"){P(t.dataset.p).certs[t.dataset.c]=t.checked;render()}
   if(a==="yd"||a==="ye"||a==="bd"){P(t.dataset.p)[a]=t.value;reopen()}
   if(a==="lastb"){P(t.dataset.p).lastBefore=t.value;reopen()}
+  if(t.dataset.an){const r=S.reqs.find(x=>x.id===t.dataset.an);if(r){const v=t.value.trim().slice(0,120);if(v)r.an=v;else delete r.an;yrpSync();reopen()}}
   if(t.dataset.rh){const[id,i]=t.dataset.rh.split("|");const r=S.reqs.find(x=>x.id===id);if(r&&t.value){const h=[...rh(r)];h[+i]=t.value;const d=hrs(r.date,r.shift);if(h[0]===d[0]&&h[1]===d[1])delete r.hrs;else r.hrs=h;reopen()}}
   if(t.dataset.hd){const[d,sh,i]=t.dataset.hd.split("|");const c=cfg(d);c.hrs[sh]=c.hrs[sh]||[...hrs(d,sh)];c.hrs[sh][+i]=t.value;reopen()}
 });
