@@ -1,4 +1,4 @@
-import * as FB from "./fb.js?v=1798638586";
+import * as FB from "./fb.js?v=1798639513";
 {
 const CERTS=["הסעה","תיאומים","מס' 2","דרג א'","דרג ב'","הקפה","גישה","דרג ג'","ACC"];
 const MN=["ינואר","פברואר","מרץ","אפריל","מאי","יוני","יולי","אוגוסט","ספטמבר","אוקטובר","נובמבר","דצמבר"];
@@ -35,6 +35,7 @@ const U={user:null,isAdmin:false,ready:false,peopleLoaded:false,claim:null,roste
 const P=id=>S.people.find(p=>p.id===id);
 const cfg=d=>S.days[d]||(S.days[d]={blocked:false,need:{day:null,night:null},hrs:{day:null,night:null},note:""});
 const hrs=(d,sh)=>{const c=S.days[d];if(c&&c.hrs&&c.hrs[sh])return c.hrs[sh];if(sh==="day")return S.hours.day;const w=pd(d).getDay();return (w===5||w===6)?S.hours.nightWe:S.hours.nightWk};
+const rh=r=>r.hrs&&r.hrs[0]&&r.hrs[1]?r.hrs:hrs(r.date,r.shift);
 const hstr=(d,sh)=>{const h=hrs(d,sh);return `${SH[sh]} (${h[0]}–${h[1]})`};
 const mlabel=k=>`${MN[+k.slice(5)-1]} ${k.slice(0,4)}`;
 const toast=t=>{const e=$("#toast");e.textContent=t;e.style.display="block";clearTimeout(toast.t);toast.t=setTimeout(()=>e.style.display="none",2600)};
@@ -154,7 +155,7 @@ function resHome(){const p=P(U.pid);const inbox=S.inbox[p.id]||[];const un=inbox
   if(U.tab==="cal"){const k=months[U.mi];const pm=MN[(+k.slice(5,7)+10)%12];const dl=p.status==="צו 8"?"את/ה בצו 8, ולכן ההגשה פתוחה לך תמיד.":TODAY>=k+"-01"?"ההגשה לחודש הזה נסגרה.":(TODAY<=deadline(k)?`תאריך היעד להגשת בקשות לחודש הזה: ${nice(deadline(k))}.`:`תאריך היעד (${nice(deadline(k))}) עבר, אבל עדיין אפשר להגיש עד סוף ${pm}.`)+(S.published[k]?" השיבוץ כבר פורסם, ובקשות חדשות יעברו לאישור של ליה.":"");
     body=monthNav()+`<div class="banner b">${dl} לחיצה על יום או לילה פותחת את האפשרויות של אותה משמרת.</div><div class="seg" style="margin-bottom:10px">${[["all","הכול"],["mil","מילואים"],["sim","מאמן"]].map(([v,t])=>`<button data-f="${v}" aria-pressed="${U.filter===v}">${t}</button>`).join("")}</div>`+grid((s,cf)=>resCell(p,s,cf))}
   if(U.tab==="mysum"){const k=months[U.mi];const RG=sumRange(k);
-    const it=[...S.reqs.filter(r=>r.pid===p.id&&r.approved&&r.vis&&RG.in(r.date)).map(r=>{const hh=hrs(r.date,r.shift);return{d:r.date,t:hstr(r.date,r.shift),c:"s-"+r.shift+" p-ok",u:gcal(r.date,hh[0],hh[1],"מילואים בחצור – "+SH[r.shift])}}),
+    const it=[...S.reqs.filter(r=>r.pid===p.id&&r.approved&&r.vis&&RG.in(r.date)).map(r=>{const hh=rh(r);return{d:r.date,t:`${SH[r.shift]} (${hh[0]}–${hh[1]})`,c:"s-"+r.shift+" p-ok",u:gcal(r.date,hh[0],hh[1],"מילואים בחצור – "+SH[r.shift])}}),
       ...S.sims.filter(x=>x.regs.includes(p.id)&&RG.in(x.date)).map(x=>({d:x.date,t:`✈ מאמן (${x.from}–${x.to})`,c:"p-simok",u:x.from&&x.to?gcal(x.date,x.from,x.to,"מאמן פיקוח – מילואים בחצור"):""}))].sort((a,b)=>a.d<b.d?-1:1);it.udays=udays(S.reqs.filter(r=>r.pid===p.id&&r.approved&&r.vis&&RG.in(r.date)),S.sims.filter(x=>x.regs.includes(p.id)&&RG.in(x.date)),p.id);
     const cc=cur(p);body=monthNav()+sumToggle()+`<div class="card" style="display:grid;gap:8px;margin-bottom:12px"><h3>הכשירות שלי</h3><div class="banner ${cc.c==="r"?"r":cc.c==="o"?"o":"b"}" style="margin:0">${esc(cc.t)}</div>${cc.why?`<div class="why">${cc.why.map(w=>`<div>• ${esc(w)}</div>`).join("")}</div>`:""}${reqHTML(p)}${(()=>{const L=calLinks(p);return L?`<div class="sec"><h4>📅 חיבור ליומן שלי</h4><div class="muted">מחברים פעם אחת, ומאז המשמרות המאושרות שלך נכנסות ליומן לבד, כולל שינויים. היומן מתעדכן כל כמה שעות.</div><div class="row"><a class="calb" href="${esc(L.g)}" target="_blank" rel="noopener">גוגל קלנדר</a><a class="calb" href="${esc(L.w)}">יומן אייפון</a><button class="ghost" data-a="copycal" data-u="${esc(L.u)}">העתקת הקישור</button></div><div class="muted">הקישור אישי. לא כדאי להעביר אותו לאחרים.</div></div>`:""})()}
 <div class="sec"><h4>הפרטים שלי</h4><div class="muted">רק את/ה וליה רואים את הפרטים.</div>${ctForm(p,"cr")}</div>
@@ -176,8 +177,8 @@ function resDay(s,only){const p=P(U.pid);const c=cfg(s);let h=`<button class="x"
   if(c.note)h+=`<div class="banner b">📌 ${esc(c.note)}</div>`;
   if(c.blocked){h+='<p class="muted">היום הזה חסום לשיבוץ.</p>';return h}
   const simMine=simOn(s).some(x=>x.regs.includes(p.id));
-  ["day","night"].filter(sh=>!only||only===sh).forEach(sh=>{const r=myReq(p.id,s,sh);const need=c.need[sh];h+=`<div class="sec"><h4>${hstr(s,sh)}</h4>`;
-    if(r){const vis=r.vis;h+=`<div>${!vis?"הבקשה הוגשה וממתינה לאישור של ליה.":r.approved?"✅ שובצת למשמרת הזו.":"לא שובצת למשמרת הזו."}</div>${vis&&r.approved?calBtn(gcal(s,hrs(s,sh)[0],hrs(s,sh)[1],"מילואים בחצור – "+SH[sh])):""}${r.note?`<div class="muted">הערה: ${esc(r.note)}</div>`:""}<div class="muted">לביטול או שינוי צריך לשלוח הודעה לליה.</div>`}
+  ["day","night"].filter(sh=>!only||only===sh).forEach(sh=>{const r=myReq(p.id,s,sh);const need=c.need[sh];h+=`<div class="sec"><h4>${r&&r.hrs&&r.approved&&r.vis?`${SH[sh]} (${rh(r)[0]}–${rh(r)[1]})`:hstr(s,sh)}</h4>`;
+    if(r){const vis=r.vis;h+=`<div>${!vis?"הבקשה הוגשה וממתינה לאישור של ליה.":r.approved?"✅ שובצת למשמרת הזו.":"לא שובצת למשמרת הזו."}</div>${vis&&r.approved?calBtn(gcal(s,rh(r)[0],rh(r)[1],"מילואים בחצור – "+SH[sh])):""}${r.note?`<div class="muted">הערה: ${esc(r.note)}</div>`:""}<div class="muted">לביטול או שינוי צריך לשלוח הודעה לליה.</div>`}
     else if(need===0)h+='<div class="muted">אין צורך במשמרת הזו.</div>';
     else if(simMine)h+='<div class="muted">את/ה רשום/ה למאמן בתאריך הזה, ולכן אי אפשר להגיש בקשה גם למשמרת.</div>';
     else if(canSubmit(p,s))h+=`<input id="n-${sh}" placeholder="הערה (לא חובה), למשל: יכול/ה רק עד 20:00"><button data-a="req" data-sh="${sh}" data-d="${s}">הגשת בקשה ל${SH[sh]}</button>`;
@@ -246,7 +247,7 @@ function admDay(s){const c=cfg(s);const k=mkey(s);let h=`<button class="x" data-
   ["day","night"].forEach(sh=>{const R=S.reqs.filter(r=>r.date===s&&r.shift===sh);const h2=hrs(s,sh);
     h+=`<div class="sec"><h4>${hstr(s,sh)}</h4><div class="row"><span>תקן:</span><div class="seg">${[null,0,1,2].map(v=>`<button data-a="need" data-d="${s}" data-sh="${sh}" data-v="${v}" aria-pressed="${c.need[sh]===v}">${v==null?"לא הוגדר":v===0?"לא צריך":v}</button>`).join("")}</div></div>
     <div class="row"><span>שעות ליום הזה:</span><input type="time" style="width:auto" data-hd="${s}|${sh}|0" value="${h2[0]}"><input type="time" style="width:auto" data-hd="${s}|${sh}|1" value="${h2[1]}"></div>
-    ${R.length?R.map(r=>{const p=P(r.pid);return `<div class="who"><span class="ini" style="background:${p.color}">${esc(p.ini)}</span><span class="nm">${esc(p.name)}${r.note?`<br><span class="muted">${esc(r.note)}</span>`:""}</span>${p.status==="צו 8"?'<span class="tag t8">צו 8</span>':""}${(r.ret||(!r.approved&&p.notCurrent))?'<span class="tag star">★ חזרה לכשירות ★</span>':""}${r.fixed?'<span class="tag">קבוע</span>':""}<button class="${r.approved?"":"ghost"}" data-a="appr" data-id="${r.id}">${r.approved?"✓ מאושר":"אישור"}</button></div>`}).join(""):'<div class="muted">אין בקשות.</div>'}
+    ${R.length?R.map(r=>{const p=P(r.pid);return `<div class="who"><span class="ini" style="background:${p.color}">${esc(p.ini)}</span><span class="nm">${esc(p.name)}${r.note?`<br><span class="muted">${esc(r.note)}</span>`:""}<span class="rhrs${r.hrs?" own":""}" title="שעות אישיות למשמרת הזו">⏰ <input type="time" data-rh="${r.id}|0" value="${rh(r)[0]}"> – <input type="time" data-rh="${r.id}|1" value="${rh(r)[1]}">${r.hrs?`<button class="lnk" data-a="rhreset" data-id="${r.id}">שעות רגילות</button>`:""}</span></span>${p.status==="צו 8"?'<span class="tag t8">צו 8</span>':""}${(r.ret||(!r.approved&&p.notCurrent))?'<span class="tag star">★ חזרה לכשירות ★</span>':""}${r.fixed?'<span class="tag">קבוע</span>':""}<button class="${r.approved?"":"ghost"}" data-a="appr" data-id="${r.id}">${r.approved?"✓ מאושר":"אישור"}</button></div>`}).join(""):'<div class="muted">אין בקשות.</div>'}
     <div class="row"><select id="add-${sh}" style="flex:1"><option value="">שיבוץ ידני של מישהו נוסף</option>${S.people.filter(p=>!R.some(r=>r.pid===p.id)).map(p=>`<option value="${p.id}">${esc(p.name)}</option>`).join("")}</select><button class="ghost" data-a="addp" data-d="${s}" data-sh="${sh}">שיבוץ</button></div></div>`});
   simOn(s).forEach(x=>h+=`<div class="sec"><h4>✈ מאמן (${esc(x.from)}–${esc(x.to)})</h4><div>${x.regs.map(id=>esc(P(id).name)).join(", ")||"אין נרשמים"}</div></div>`);
   return h}
@@ -409,7 +410,7 @@ async function exportXlsx(k){let EJ;try{EJ=await loadExcelJS()}catch(e){return t
         dates.forEach((s,i)=>{const cell=row.getCell(4+i);const cf=S.days[s]||{};const pub=!!S.published[mkey(s)];
           if(cf.blocked){cell.value="חסום";st(cell,{fill:C.blk});return}
           const R=S.reqs.filter(q=>q.date===s&&q.shift===sh&&P(q.pid)&&((P(q.pid).status==="צו 8")===is8));
-          const items=R.map(q=>{const ok=q.approved;const no=!q.approved&&(q.vis||pub);const h=cf.hrs&&cf.hrs[sh];return{ok,txt:NM[q.pid]+(q.note&&!["שובץ ידנית","שובץ ידני","שיבוץ קבוע"].includes(q.note)?` (${q.note})`:"")+(no?" ✗":"")}});
+          const items=R.map(q=>{const ok=q.approved;const no=!q.approved&&(q.vis||pub);const h=cf.hrs&&cf.hrs[sh];return{ok,txt:NM[q.pid]+(q.hrs?` ${q.hrs[0]}–${q.hrs[1]}`:"")+(q.note&&!["שובץ ידנית","שובץ ידני","שיבוץ קבוע"].includes(q.note)?` (${q.note})`:"")+(no?" ✗":"")}});
           if(sh==="day")S.sims.filter(x=>x.date===s).forEach(x=>x.regs.forEach(pid=>{const p=P(pid);if(p&&((p.status==="צו 8")===is8))items.push({ok:true,txt:NM[pid]+" במאמן"})}));
           const hrs=cf.hrs&&cf.hrs[sh];cell.value=(hrs&&items.length?`(${hrs[0]}–${hrs[1]})\n`:"")+items.map(x=>x.txt).join("\n");
           const f=!items.length?(is8?C.t8:C.white):items.every(x=>x.ok)?C.ok:C.pend;st(cell,{fill:f})});
@@ -432,6 +433,7 @@ document.addEventListener("change",e=>{const t=e.target;const a=t.dataset.a;
   if(a==="cert"){P(t.dataset.p).certs[t.dataset.c]=t.checked;render()}
   if(a==="yd"||a==="ye"||a==="bd"){P(t.dataset.p)[a]=t.value;reopen()}
   if(a==="lastb"){P(t.dataset.p).lastBefore=t.value;reopen()}
+  if(t.dataset.rh){const[id,i]=t.dataset.rh.split("|");const r=S.reqs.find(x=>x.id===id);if(r&&t.value){const h=[...rh(r)];h[+i]=t.value;const d=hrs(r.date,r.shift);if(h[0]===d[0]&&h[1]===d[1])delete r.hrs;else r.hrs=h;reopen()}}
   if(t.dataset.hd){const[d,sh,i]=t.dataset.hd.split("|");const c=cfg(d);c.hrs[sh]=c.hrs[sh]||[...hrs(d,sh)];c.hrs[sh][+i]=t.value;reopen()}
 });
 document.addEventListener("click",e=>{const b=e.target.closest("[data-a],[data-d],[data-t],[data-at],[data-f],[data-p]");if(!b||b.tagName==="INPUT")return;
@@ -449,6 +451,7 @@ document.addEventListener("click",e=>{const b=e.target.closest("[data-a],[data-d
   case"newcal":{P(b.dataset.p).calToken=calTok();toast("נוצר קישור חדש");reopen();break}
   case"xlsx":exportXlsx(months[U.mi]);break;
   case"smode":U.sm=b.dataset.v;render();break;
+  case"rhreset":{const r=S.reqs.find(x=>x.id===b.dataset.id);if(r)delete r.hrs;reopen();break}
   case"glogin":FB.signIn().catch(e=>{console.error(e);U.loginErr=true;render()});break;
   case"logout":FB.out();break;
   case"reloadme":onUser(U.user);break;
