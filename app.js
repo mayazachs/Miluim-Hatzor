@@ -1,4 +1,4 @@
-import * as FB from "./fb.js?v=1798650721";
+import * as FB from "./fb.js?v=1798650954";
 {
 const CERTS=["הסעה","תיאומים","מס' 2","דרג א'","דרג ב'","הקפה","גישה","דרג ג'","ACC"];
 const MN=["ינואר","פברואר","מרץ","אפריל","מאי","יוני","יולי","אוגוסט","ספטמבר","אוקטובר","נובמבר","דצמבר"];
@@ -247,7 +247,7 @@ function admHome(){const un=S.feed.filter(f=>!f.read).length;const tabs=[["board
 function var_(n){return `var(--${n})`}
 function admCell(s,c){let h=c.tc?`<span class="pill p-tc">🚩 ${esc(c.tc)}</span>`:"";if(c.blocked)return h+'<span class="pill p-na">חסום</span>';
   ["day","night"].forEach(sh=>{const R=S.reqs.filter(r=>r.date===s&&r.shift===sh);const ok=R.filter(r=>r.approved).length;const need=c.need?c.need[sh]:null;
-    if(need===0&&!R.length)return;h+=`<span class="cnt ${need!=null&&ok>=need?"full":need!=null&&ok<need?"short":""}">${sh==="day"?"☀":"☾"} ${ok}/${need??"–"}</span><span class="nms">${R.map(r=>{const p=P(r.pid);return `<span class="nmc ${r.approved?"":"pend"}" style="background:${p.color}">${r.ret?"★":""}${esc(p.name)}</span>`}).join("")}</span>`});
+    if(need===0&&!R.length)return;h+=`<span class="cnt ${need!=null&&ok>=need?"full":need!=null&&ok<need?"short":""}">${sh==="day"?"☀":"☾"} ${ok}/${need??"–"}</span><span class="nms">${R.map(r=>{const p=P(r.pid);return `<span class="nmc ${r.approved?"":"pend"}" style="background:${p.color}">${r.ret?"★":""}${esc(p.name)}${r.an?`<small class="nman">${esc(r.an)}</small>`:""}</span>`}).join("")}</span>`});
   simOn(s).forEach(x=>h+=`<span class="pill p-sim">✈ ${x.regs.length}/${x.cap}</span>`);return h}
 function admDay(s){const c=cfg(s);const k=mkey(s);let h=`<button class="x" data-a="close" aria-label="סגירה">✕</button><h3>${nice(s)}.${s.slice(0,4)}</h3>
   <label class="ck"><input type="checkbox" data-a="blk" data-d="${s}" ${c.blocked?"checked":""}> יום חסום (לא צריך אף אחד)</label>
